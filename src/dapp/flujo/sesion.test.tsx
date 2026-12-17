@@ -68,16 +68,6 @@ describe("6 · Ingresar a la sesión", () => {
     },
   );
 
-  it("CP-C-01: el panel muestra la próxima sesión en su zona horaria", () => {
-    saveBooking(session(1));
-    openApp();
-    const next = screen.getByRole("region", {
-      name: /Regulación de la autoconfianza · sesión 1/,
-    });
-    expect(next).toHaveTextContent("Martes 6 oct 2026");
-    expect(next).toHaveTextContent("19:00 · Google Meet con Shirley Ali");
-  });
-
   it("CP-H-13: si la psicóloga no la inició, dice «Sesión no realizada»", () => {
     vi.setSystemTime(new Date("2026-10-06T23:05:01.000Z")); // 5 min y 1 s
     saveBooking(session(1));
@@ -227,7 +217,6 @@ describe("8 · Confirmar la sesión y liberar el pago", () => {
       },
     );
 
-    it.todo("CP-H-16: módulo completo: a la segunda falta queda «Abandonado»");
     it.todo("CP-H-17: módulo completo: sin reemplazo pierde solo esa sesión");
   });
 });

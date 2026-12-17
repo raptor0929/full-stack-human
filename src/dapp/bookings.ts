@@ -1,3 +1,5 @@
+import { OPORTUNIDADES } from "../dominio/faltas";
+import type { Alcance } from "../dominio/pagos";
 import { findModule } from "./catalog";
 import {
   MEET_OPENS_MINUTES,
@@ -32,6 +34,8 @@ export interface Booking {
   status: BookingStatus;
   txHashes: Partial<Record<TxKey, string>>;
   createdAt: string;
+  /** Qué cubrió el pago. Sin él, solo esta sesión. */
+  alcance?: Alcance;
   /** Cuándo la profesional la marcó como iniciada. */
   psychologistMarkedAt?: string;
   /** Cuándo la profesional registró que el builder no se presentó. */
@@ -126,6 +130,12 @@ export interface ModuleProgress {
   nextSessionNumber: number;
   completed: boolean;
   lastReleased: Booking | null;
+  /** Pagó el módulo completo: las demás sesiones no se pagan de nuevo. */
+  paidInFull: boolean;
+  /** Faltas en todo el módulo. */
+  absences: number;
+  /** Módulo completo y segunda falta: ya no puede agendar más sesiones. */
+  abandoned: boolean;
 }
 
 export function moduleProgress(
@@ -146,6 +156,11 @@ export function moduleProgress(
       ["created", "funded", "approved"].includes(b.status),
     ) ?? null;
   const disputed = sessions.find((b) => b.status === "disputed") ?? null;
+  const paidInFull = sessions.some((b) => b.alcance === "completo");
+  const absences = sessions.reduce((suma, b) => suma + (b.absences ?? 0), 0);
+  // Con pago por sesión, las faltas cuentan en cada sesión y no cierran el módulo.
+  // Como `alFaltar`: pasada la oportunidad de reponer, el módulo completo se abandona.
+  const abandoned = paidInFull && absences > OPORTUNIDADES;
   return {
     sessions,
     released,
@@ -153,8 +168,11 @@ export function moduleProgress(
     active,
     disputed,
     nextSessionNumber: released + 1,
-    completed: released >= total,
+    completed: !abandoned && released >= total,
     lastReleased: releasedSessions.at(-1) ?? null,
+    paidInFull,
+    absences,
+    abandoned,
   };
 }
 
