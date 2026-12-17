@@ -33,7 +33,8 @@ export interface Profesional {
   id: string;
   /** Su cuenta de ingreso en este sitio; nula hasta que entra por primera vez. */
   cuenta_id: string | null;
-  correo: string;
+  /** El alta solo trae el id: el correo también se completa al entrar. */
+  correo: string | null;
   estado: EstadoProfesional;
   actualizada_en: Date;
 }
@@ -67,6 +68,7 @@ export interface Enlace {
   anulado_en: Date | null;
 }
 
+/** En `compartido/contrato.ts` Big Five se llama `big_five`: se traduce al enviar. */
 export const TIPOS_PRUEBA = ["bessi", "bigfive"] as const;
 export type TipoPrueba = (typeof TIPOS_PRUEBA)[number];
 

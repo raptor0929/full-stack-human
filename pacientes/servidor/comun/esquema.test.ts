@@ -47,7 +47,8 @@ describe("base de pacientes", () => {
     const todas = await columnas();
     expect(todas.length).toBeGreaterThan(0);
 
-    // Lo que identifica a una persona, el dinero, la agenda y los certificados.
+    // Lo que identifica a una persona, el dinero (`bs$`: montos en bolivianos),
+    // la agenda y los certificados.
     const prohibido =
       /nombre|apellido|correo|mail|telefono|edad|direccion|pago|precio|monto|moneda|cobro|bs$|agenda|horario|reserva|inicia_en|minutos|casilla|certificado|inscripcion|modulo/;
     const encontradas = todas.filter(
@@ -226,6 +227,19 @@ describe("base de pacientes", () => {
       base.consultar("delete from notas where codigo = $1", [otro]),
     ).rejects.toMatchObject({ code: "55000" });
     await entorno.cerrar();
+  });
+
+  it("una profesional se da de alta solo con su id, como llega de la app", async () => {
+    const id = "00000000-0000-4000-8000-0000000000a9";
+    await db.consultar(
+      "insert into profesionales (id, estado) values ($1, 'activa')",
+      [id],
+    );
+    const [fila] = await db.consultar(
+      "select correo, cuenta_id from profesionales where id = $1",
+      [id],
+    );
+    expect(fila).toEqual({ correo: null, cuenta_id: null });
   });
 
   it("los valores fuera de lo acordado se rechazan", async () => {

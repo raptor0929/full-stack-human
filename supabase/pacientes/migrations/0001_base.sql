@@ -9,11 +9,12 @@
 -- propia conexión.
 
 -- Profesionales, con el mismo id que en la app. Las altas y bajas llegan
--- con los mensajes `profesional_activa` y `profesional_baja`.
+-- con los mensajes `profesional_activa` y `profesional_baja`, que traen solo
+-- el id: el correo y la cuenta se completan cuando entra por primera vez.
 create table profesionales (
   id uuid primary key,
   cuenta_id uuid unique,
-  correo text not null unique check (correo = lower(correo) and correo like '%_@_%'),
+  correo text unique check (correo = lower(correo) and correo like '%_@_%'),
   estado text not null check (estado in ('activa', 'baja')),
   actualizada_en timestamptz not null default now()
 );
