@@ -247,6 +247,14 @@ describe("Ticket de la sesión", () => {
     noButton(/^Confirmar/);
   });
 
+  it("modo de prueba: «Simular inicio» solo aparece con la sala abierta", () => {
+    at("2026-10-06T22:49:00.000Z"); // 11 min antes
+    saveBooking(session(1));
+    openApp("#/sesion/CSESION1");
+    expect(estado()).toHaveTextContent("Sesión programada");
+    noButton("Simular inicio (modo de prueba)");
+  });
+
   it("modo de prueba: «Simular inicio» marca la sesión como iniciada", async () => {
     at("2026-10-06T23:01:00.000Z");
     saveBooking(session(1));

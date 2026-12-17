@@ -223,8 +223,7 @@ export function Ticket({
     "iniciada",
   ].includes(estado);
   const canSimulate =
-    onSimulateStart &&
-    ["programada", "por_empezar", "esperando"].includes(estado);
+    onSimulateStart && ["por_empezar", "esperando"].includes(estado);
   const firstSession =
     booking.sessionNumber === 1 &&
     ["programada", "por_empezar", "esperando", "iniciada"].includes(estado);
