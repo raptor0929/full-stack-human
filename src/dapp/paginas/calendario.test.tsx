@@ -139,7 +139,6 @@ describe("Mi calendario", () => {
         iniciaEn: new Date("2026-09-30T23:00:00.000Z"),
       }),
     ]);
-    await user.click(screen.getByRole("button", { name: "Semana anterior" }));
     await user.click(screen.getByRole("button", { name: /Confirmada/ }));
     const detalle = screen.getByRole("region", { name: "Sesión elegida" });
     expect(detalle).toHaveTextContent(

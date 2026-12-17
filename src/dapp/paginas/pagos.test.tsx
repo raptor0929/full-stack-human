@@ -170,6 +170,7 @@ describe("Mis pagos", () => {
       id: "d",
       titulo: "Sesión 4 de 5 · Regulación de metas",
       estado: "devuelto",
+      moduloId: "regulacion-de-metas",
     });
     const { user, props } = abrir([congelado, devuelto]);
     await user.click(screen.getByRole("button", { name: /Sesión 3 de 5/ }));

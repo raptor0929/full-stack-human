@@ -129,7 +129,7 @@ Qué significa cada estado: [README](README.md).
 
 - Estado: automático
 - Resultado hoy: pasa
-- Prueba: `flujo/pagos.test.tsx`
+- Prueba: `flujo/pagos.test.tsx`, `paginas/pagos.test.tsx`
 - Prioridad: alta
 - Sección del recorrido: 5. Pagar la sesión
 - Relacionado: CP-G-09
@@ -141,8 +141,9 @@ Qué significa cada estado: [README](README.md).
 
 ## CP-G-11 · Módulo completo: se libera por sesión
 
-- Estado: por escribir
-- Motivo: El caso está definido. Su test se escribe al empezar esa pantalla
+- Estado: automático
+- Resultado hoy: pasa, con cobertura parcial. La regla se prueba en `dominio/pagos.test.ts` y lo que ve el builder, en Mis pagos. Liberar con el servidor se prueba en la tarea de liberaciones
+- Prueba: `paginas/pagos.test.tsx`
 - Prioridad: alta
 - Sección del recorrido: 5. Pagar la sesión
 - Relacionado: CP-G-08, CP-H-07, CP-H-02
