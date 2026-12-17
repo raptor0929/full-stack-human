@@ -14,7 +14,6 @@ describe("Pacientes 1. Acceso", () => {
 
 describe("Pacientes 2. Pruebas psicológicas", () => {
   it.todo("CP-Q-06: enlace vencido o ya usado");
-  it.todo("CP-Q-08: el alumno recibe la devolución en sesión");
 });
 
 describe("Pacientes 3. Carpeta del paciente", () => {
@@ -25,8 +24,8 @@ describe("Pacientes 3. Carpeta del paciente", () => {
 });
 
 describe("Pacientes 4. Protección de los datos", () => {
-  it.todo("CP-Q-12: solo información del paciente");
-  it.todo("CP-Q-13: qué sabe la app de las pruebas");
+  // CP-Q-12 se prueba en pacientes/servidor/comun/esquema.test.ts.
+  // CP-Q-13 se prueba en compartido/contrato.test.ts.
   it.todo("CP-Q-14: registro de accesos");
   it.todo("CP-Q-15: el sitio de pacientes no responde");
 });

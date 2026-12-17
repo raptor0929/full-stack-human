@@ -171,8 +171,8 @@ Qué significa cada estado: [README](README.md).
 ## CP-H-13 · Sesión que la psicóloga no inició
 
 - Estado: automático
-- Resultado hoy: **falla (error conocido)**. La app muestra la sesión como si se hubiera realizado
-- Prueba: `flujo/sesion.test.tsx`
+- Resultado hoy: **falla (error conocido)**. La app muestra la sesión como si se hubiera realizado. Elegir otra fecha sin pagar ni sumar falta ya pasa (`paginas/agendar.test.tsx`); falta el ticket de la sesión
+- Prueba: `flujo/sesion.test.tsx`, `paginas/agendar.test.tsx`
 - Prioridad: alta
 - Sección del recorrido: 6. Ingresar a la sesión
 - Relacionado: CP-M-27, CP-I-02, RN-04
@@ -185,8 +185,8 @@ Qué significa cada estado: [README](README.md).
 ## CP-H-14 · Primera falta del alumno: una oportunidad
 
 - Estado: automático
-- Resultado hoy: **falla (error conocido)**. La app no registra faltas ni deja reprogramar después de la hora
-- Prueba: `flujo/sesion.test.tsx`
+- Resultado hoy: pasa
+- Prueba: `flujo/sesion.test.tsx`, `paginas/agendar.test.tsx`
 - Prioridad: alta
 - Sección del recorrido: 8. El builder confirma y se libera el pago
 - Relacionado: CP-M-28, CP-F-03. Reemplaza la propuesta RN-03
@@ -212,8 +212,9 @@ Qué significa cada estado: [README](README.md).
 
 ## CP-H-16 · Módulo completo: segunda falta
 
-- Estado: por escribir
-- Motivo: El caso está definido. Su test se escribe al empezar esa pantalla
+- Estado: automático
+- Resultado hoy: pasa. Aquí se prueba lo que ve en el panel y en «Mi módulo»; la regla de faltas, en `src/dominio/faltas.test.ts`
+- Prueba: `paginas/panel.test.tsx`
 - Prioridad: alta
 - Sección del recorrido: 8. El builder confirma y se libera el pago
 - Relacionado: CP-G-08, CP-G-11, CP-H-14, CP-H-17

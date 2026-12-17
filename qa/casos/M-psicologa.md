@@ -19,8 +19,9 @@ Colores: celeste (disponible) → amarillo (reservada) → naranja (iniciada) �
 
 ## CP-M-02 · Entrar con Google
 
-- Estado: por escribir
-- Motivo: El caso está definido. Su test se escribe al empezar esa pantalla
+- Estado: automático
+- Resultado hoy: pasa
+- Prueba: `servidor/acceso.test.ts`
 - Prioridad: alta
 - Sección del recorrido: Psicóloga 1. Entrar con Google
 - Relacionado: R-M-01
@@ -473,7 +474,7 @@ Colores: celeste (disponible) → amarillo (reservada) → naranja (iniciada) �
 ## CP-M-36 · Sin resultados de tests
 
 - Estado: por escribir
-- Motivo: El caso está definido. Su test se escribe al empezar esa pantalla
+- Motivo: El caso está definido. Su test se escribe al empezar esa pantalla. Las pantallas del perfil del builder ya se comprueban en `paginas/perfil.test.tsx`: ninguna muestra respuestas, puntajes ni informes
 - Prioridad: alta
 - Sección del recorrido: Psicóloga 8. Detalle de la sesión y perfil del alumno
 - Relacionado: D-35, CP-B-07
