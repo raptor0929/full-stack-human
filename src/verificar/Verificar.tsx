@@ -143,7 +143,11 @@ function Contenido({ pedir, ruta }: { pedir: Pedir; ruta: string }) {
   if (datos.estado === "cargando") return <Cargando />;
   if (datos.estado === "error") {
     // Solo un «no existe» del servidor dice que es falso; un corte de red no.
-    if (datos.error instanceof ErrorDePeticion && datos.error.estado === 404)
+    if (
+      datos.error instanceof ErrorDePeticion &&
+      datos.error.estado === 404 &&
+      datos.error.codigo === "no_encontrado"
+    )
       return <NoExiste />;
     return (
       <ErrorConReintento

@@ -200,7 +200,7 @@ export function armarAviso(aviso: Aviso, zona: string): TextoAviso {
       return {
         titulo: `Tu certificado de ${aviso.modulo} ya no es válido`,
         asunto: "Anulamos tu certificado",
-        texto: `Full Stack Human anuló tu certificado ${aviso.certificado}. Motivo: ${aviso.motivo}. Si crees que es un error, escríbenos.`,
+        texto: `Full Stack Human anuló tu certificado ${aviso.certificado}. Motivo: ${aviso.motivo.replace(/[.\s]+$/, "")}. Si crees que es un error, escríbenos.`,
         boton: "Pedir ayuda",
         destino: "#/ayuda",
       };

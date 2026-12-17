@@ -138,6 +138,14 @@ describe("CP-J-02: certificado falso", () => {
     expect(container.textContent).not.toContain("Emitido por error");
   });
 
+  it("un 404 que no viene de la verificación no dice que es falso", async () => {
+    abrir(enlace, async () => new Response("Not Found", { status: 404 }));
+    expect(
+      await screen.findByRole("button", { name: "Reintentar" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("No encontrado")).not.toBeInTheDocument();
+  });
+
   it("sin conexión no dice que es falso: ofrece reintentar", async () => {
     let falla = true;
     const atender = entorno.como(null).atender;

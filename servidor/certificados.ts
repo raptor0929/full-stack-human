@@ -90,10 +90,14 @@ function mismoCodigo(a: string, b: string) {
   return diferencia === 0;
 }
 
-/** Año y número de un ID con forma válida. */
+/** El mayor número que cabe en la columna (`integer`). */
+const NUMERO_MAXIMO = 2 ** 31 - 1;
+
+/** Año y número de un ID, o `null` si no puede existir. */
 function partesDe(id: string) {
-  const [, anio, numero] = id.split("-");
-  return { anio: Number(anio), numero: Number(numero) };
+  if (!esIdValido(id)) return null;
+  const [, anio, numero] = id.split("-").map(Number);
+  return numero <= NUMERO_MAXIMO ? { anio, numero } : null;
 }
 
 async function suyo(tx: Db, inscripcionId: string) {
@@ -236,9 +240,9 @@ export async function verificar(
   id: string,
   codigo: string | null,
 ): Promise<Verificacion | null> {
-  if (!esIdValido(id) || !codigo) return null;
-  const { anio, numero } = partesDe(id);
-  if (!Number.isSafeInteger(numero)) return null;
+  const partes = partesDe(id);
+  if (!partes || !codigo) return null;
+  const { anio, numero } = partes;
   const [fila] = await db.consultar<
     Pick<
       FilaCertificado,
@@ -279,21 +283,25 @@ export async function anular(
       `Escribe el motivo, en ${MOTIVO_MAXIMO} caracteres o menos.`,
     );
   }
-  if (!esIdValido(id)) throw noEncontrado(NO_EXISTE);
-  const { anio, numero } = partesDe(id);
-  if (!Number.isSafeInteger(numero)) throw noEncontrado(NO_EXISTE);
+  const partes = partesDe(id);
+  if (!partes) throw noEncontrado(NO_EXISTE);
+  const { anio, numero } = partes;
   const ahora = reloj();
 
   return db.transaccion(async (tx) => {
     const [fila] = await tx.consultar<{
       id: string;
       persona_id: string | null;
+      borrada: boolean;
       habilidad: string;
       anulado_en: Date | null;
     }>(
-      `select id, persona_id, habilidad, anulado_en from certificados
-        where anio = $1 and numero = $2
-        for update`,
+      `select c.id, c.persona_id, c.habilidad, c.anulado_en,
+              coalesce(p.borrada_en is not null, false) as borrada
+         from certificados c
+         left join personas p on p.id = c.persona_id
+        where c.anio = $1 and c.numero = $2
+        for update of c`,
       [anio, numero],
     );
     if (!fila) throw noEncontrado(NO_EXISTE);
@@ -313,7 +321,8 @@ export async function anular(
       despues: { estado: "anulado" },
       en: ahora,
     });
-    if (fila.persona_id) {
+    // Una cuenta borrada no recibe avisos.
+    if (fila.persona_id && !fila.borrada) {
       await encolarAviso(tx, {
         personaId: fila.persona_id,
         tipo: "certificado_anulado",

@@ -270,6 +270,8 @@ describe("CP-J-02: certificado falso", () => {
       verificar("FSH-2026-000001", ""),
       verificar("no-es-un-id", codigo),
       verificar("FSH-2026-000000", codigo),
+      // Más grande que lo que cabe en la columna.
+      verificar("FSH-2026-9999999999", codigo),
     ]);
     for (const respuesta of respuestas) {
       expect(respuesta.estado).toBe(404);
@@ -391,6 +393,18 @@ describe("anular un certificado", () => {
     ]);
   });
 
+  it("a una cuenta borrada no le deja aviso", async () => {
+    await db().consultar("update personas set borrada_en = $2 where id = $1", [
+      datos.builder.id,
+      new Date("2026-12-17T10:00:00Z"),
+    ]);
+    const respuesta = await anular("FSH-2026-000001", {
+      motivo: "Emitido por error",
+    });
+    expect(respuesta.estado).toBe(200);
+    expect(await db().consultar("select id from avisos")).toEqual([]);
+  });
+
   it("no se deshace ni se anula dos veces", async () => {
     await anular("FSH-2026-000001", { motivo: "Emitido por error" });
     const otra = await anular("FSH-2026-000001", { motivo: "Otra vez" });
@@ -426,6 +440,9 @@ describe("anular un certificado", () => {
       404,
     );
     expect((await anular("cualquiera", { motivo: "Error" })).estado).toBe(404);
+    expect(
+      (await anular("FSH-2026-9999999999", { motivo: "Error" })).estado,
+    ).toBe(404);
     const publico = await verificar("FSH-2026-000001", codigo);
     expect(publico.cuerpo.estado).toBe("valido");
   });
