@@ -7,9 +7,9 @@ Hay un archivo por componente, con las mismas letras del doc. 01. La letra Q (si
 
 | Estado       | Qué significa                                                                                      | Casos |
 | ------------ | -------------------------------------------------------------------------------------------------- | ----- |
-| automático   | Lo comprueba un programa con `npm test`                                                            | 89    |
+| automático   | Lo comprueba un programa con `npm test`                                                            | 92    |
 | manual       | Lo prueba una persona siguiendo los pasos                                                          | 4     |
-| por escribir | Caso definido. Figura en `npm test` como pendiente (`it.todo`) y se escribe al empezar su pantalla | 56    |
+| por escribir | Caso definido. Figura en `npm test` como pendiente (`it.todo`) y se escribe al empezar su pantalla | 53    |
 | bloqueado    | Aún no se puede probar: falta una función o una decisión                                           | 13    |
 
 Las pruebas automáticas simulan Google y los pagos. Por eso CP-A-01 y CP-G-07 se prueban a mano antes de cada lanzamiento.
@@ -35,7 +35,7 @@ Las secciones 4 a 8 se prueban en las 5 sesiones del módulo, de la primera a la
 
 | Sección                                               | Automáticos                                                   | Manuales | Por escribir                                         | Bloqueados       |
 | ----------------------------------------------------- | ------------------------------------------------------------- | -------- | ---------------------------------------------------- | ---------------- |
-| Psicóloga 1. Entrar con Google                        | CP-M-04                                                       | —        | CP-M-02, CP-M-03                                     | —                |
+| Psicóloga 1. Entrar con Google                        | CP-M-02, CP-M-04                                              | —        | CP-M-03                                              | —                |
 | Psicóloga 2. Completar sus datos (onboarding)         | —                                                             | —        | CP-M-05, CP-M-06, CP-M-07                            | —                |
 | Psicóloga 3. Crear y editar módulos                   | —                                                             | —        | CP-M-08, CP-M-09, CP-M-10, CP-M-11                   | —                |
 | Psicóloga 4. Perfil y cobros                          | —                                                             | —        | CP-M-12, CP-M-13                                     | CP-M-14, CP-M-15 |
@@ -50,7 +50,7 @@ Usa la misma base de datos que la app del alumno y el panel de la psicóloga.
 
 | Sección                             | Automáticos                                 | Manuales | Por escribir                       | Bloqueados       |
 | ----------------------------------- | ------------------------------------------- | -------- | ---------------------------------- | ---------------- |
-| Administración 1. Acceso            | CP-N-03                                     | —        | CP-N-02                            | —                |
+| Administración 1. Acceso            | CP-N-02, CP-N-03                            | —        | —                                  | —                |
 | Administración 2. Psicólogas        | —                                           | —        | CP-N-04, CP-N-05, CP-N-06, CP-N-07 | —                |
 | Administración 3. Precios y monedas | CP-N-10, CP-N-11, CP-N-12                   | —        | CP-N-08, CP-N-09, CP-N-27          | —                |
 | Administración 4. Módulos           | —                                           | —        | CP-N-13, CP-N-14                   | —                |
@@ -62,12 +62,12 @@ Usa la misma base de datos que la app del alumno y el panel de la psicóloga.
 
 Es un sitio aparte, solo para psicólogas, con una base de datos exclusiva para la información del paciente.
 
-| Sección                              | Automáticos      | Manuales | Por escribir                       | Bloqueados       |
-| ------------------------------------ | ---------------- | -------- | ---------------------------------- | ---------------- |
-| Pacientes 1. Acceso                  | —                | —        | CP-Q-01, CP-Q-02, CP-Q-03, CP-Q-04 | —                |
-| Pacientes 2. Pruebas psicológicas    | —                | —        | CP-Q-06, CP-Q-08                   | CP-Q-05, CP-Q-07 |
-| Pacientes 3. Carpeta del paciente    | —                | —        | CP-Q-09, CP-Q-10, CP-Q-11, CP-Q-17 | —                |
-| Pacientes 4. Protección de los datos | CP-Q-13, CP-Q-15 | —        | CP-Q-12, CP-Q-14                   | CP-Q-16          |
+| Sección                              | Automáticos               | Manuales | Por escribir                       | Bloqueados       |
+| ------------------------------------ | ------------------------- | -------- | ---------------------------------- | ---------------- |
+| Pacientes 1. Acceso                  | —                         | —        | CP-Q-01, CP-Q-02, CP-Q-03, CP-Q-04 | —                |
+| Pacientes 2. Pruebas psicológicas    | —                         | —        | CP-Q-06, CP-Q-08                   | CP-Q-05, CP-Q-07 |
+| Pacientes 3. Carpeta del paciente    | —                         | —        | CP-Q-09, CP-Q-10, CP-Q-11, CP-Q-17 | —                |
+| Pacientes 4. Protección de los datos | CP-Q-12, CP-Q-13, CP-Q-15 | —        | CP-Q-14                            | CP-Q-16          |
 
 ## Colores del calendario
 
