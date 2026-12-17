@@ -100,7 +100,7 @@ Es un sitio aparte, solo para psicólogas, con una base de datos exclusiva para 
 | CP-H-12 | El alumno puede confirmar y liberar el pago sin que ella haya marcado la sesión                                                                              |
 | CP-H-13 | La app muestra la sesión como si se hubiera realizado                                                                                                        |
 | CP-H-15 | La app no distingue una sesión perdida de una realizada: si se libera el pago, la cuenta como avance. Liberarlo sin la firma del alumno necesita un servidor |
-| CP-P-01 | Módulos, detalle, sesión y perfil todavía usan esas palabras                                                                                                 |
+| CP-P-01 | Sesión todavía usa esas palabras; panel, módulos, detalle y perfil ya pasan                                                                                  |
 
 En el código llevan `it.fails`: la suite sigue en verde mientras la app no los cumpla. Cuando se programe, la prueba avisará; entonces se cambia `it.fails` por `it` y se actualiza el caso.
 
