@@ -29,6 +29,8 @@ const HORA = 60 * MINUTO;
 export const MAXIMO_INTENTOS_CORREO = 5;
 /** Zona si la persona no tiene una guardada. */
 const ZONA_POR_DEFECTO = "America/La_Paz";
+/** Espera antes de cada reintento de correo: 5, 10, 15… minutos tras el primero. */
+const ESPERA_REINTENTO = 5 * MINUTO;
 /** Cuántos avisos procesa cada vuelta del trabajo. */
 const POR_VUELTA = 500;
 
@@ -211,9 +213,12 @@ export async function programar({ db, reloj }: Contexto): Promise<void> {
      from sesiones s
      join inscripciones i on i.id = s.inscripcion_id
      join versiones_modulo v on v.id = i.version_id
-     where (s.estado = 'reservada' and s.inicia_en > $1)
-        or s.estado = 'iniciada'`,
-    [ahora],
+     join personas p on p.id = s.persona_id
+     where p.borrada_en is null
+       and ((s.estado = 'reservada' and s.inicia_en > $1 and s.inicia_en <= $2)
+            or s.estado = 'iniciada')`,
+    // Solo las que tienen algún recordatorio en las próximas horas.
+    [ahora, new Date(ahora.getTime() + ANTES_DE_LA_SESION[0].adelanto + HORA)],
   );
 
   for (const sesion of sesiones) {
@@ -257,30 +262,33 @@ export async function programar({ db, reloj }: Contexto): Promise<void> {
       continue;
     }
 
-    // Iniciada: confirmar al terminar y avisar antes de la liberación.
+    // Iniciada: confirmar al terminar y avisar antes de la liberación. La
+    // hora de inicio va en la clave: si la sesión se repone y vuelve a
+    // iniciarse, son avisos nuevos.
+    if (!sesion.iniciada_en) continue;
+    const iniciadaEn = sesion.iniciada_en.toISOString();
     const termina = new Date(
       sesion.inicia_en.getTime() + sesion.minutos * MINUTO,
     );
     await encolar(
       "confirmar_sesion",
-      `confirmar_sesion:${sesion.id}`,
+      `confirmar_sesion:${sesion.id}:${iniciadaEn}`,
       termina,
-      base,
+      { ...base, iniciadaEn },
     );
-    if (sesion.iniciada_en) {
-      const liberaEn = new Date(sesion.iniciada_en.getTime() + LIBERACION);
-      if (ahora < liberaEn)
-        await encolar(
-          "liberacion_proxima",
-          `liberacion_proxima:${sesion.id}`,
-          new Date(liberaEn.getTime() - AVISO_LIBERACION),
-          {
-            sesionId: sesion.id,
-            iniciaEn: sesion.inicia_en.toISOString(),
-            liberaEn: liberaEn.toISOString(),
-          },
-        );
-    }
+    const liberaEn = new Date(sesion.iniciada_en.getTime() + LIBERACION);
+    if (ahora < liberaEn)
+      await encolar(
+        "liberacion_proxima",
+        `liberacion_proxima:${sesion.id}:${iniciadaEn}`,
+        new Date(liberaEn.getTime() - AVISO_LIBERACION),
+        {
+          sesionId: sesion.id,
+          iniciaEn: sesion.inicia_en.toISOString(),
+          liberaEn: liberaEn.toISOString(),
+          iniciadaEn,
+        },
+      );
   }
 }
 
@@ -297,7 +305,12 @@ async function sigueVigente(
   aviso: Aviso,
   ahora: Date,
 ): Promise<boolean> {
-  const datos = aviso.datos as { sesionId?: unknown; iniciaEn?: unknown };
+  const datos = aviso.datos as {
+    sesionId?: unknown;
+    iniciaEn?: unknown;
+    iniciadaEn?: unknown;
+    liberaEn?: unknown;
+  };
   const recordatorio = ANTES_DE_LA_SESION.find(
     (r) =>
       r.tipo === aviso.tipo &&
@@ -307,6 +320,13 @@ async function sigueVigente(
   if (
     recordatorio &&
     ahora.getTime() > aviso.programado_para.getTime() + recordatorio.vigencia
+  )
+    return false;
+  // Una fecha límite que ya pasó no se anuncia.
+  if (
+    aviso.tipo === "liberacion_proxima" &&
+    (typeof datos.liberaEn !== "string" ||
+      ahora.getTime() >= Date.parse(datos.liberaEn))
   )
     return false;
 
@@ -324,16 +344,20 @@ async function sigueVigente(
   const [sesion] = await db.consultar<{
     estado: EstadoSesion;
     inicia_en: Date;
+    iniciada_en: Date | null;
     persona_id: string;
     caso_abierto: boolean;
   }>(
-    `select s.estado, s.inicia_en, s.persona_id,
+    `select s.estado, s.inicia_en, s.iniciada_en, s.persona_id,
             exists (select 1 from casos c
                     where c.sesion_id = s.id and c.estado <> 'cerrado') as caso_abierto
      from sesiones s where s.id = $1`,
     [datos.sesionId],
   );
   if (!sesion || sesion.persona_id !== aviso.persona_id) return false;
+  const mismaIniciada =
+    sesion.estado === "iniciada" &&
+    sesion.iniciada_en?.toISOString() === datos.iniciadaEn;
   switch (aviso.tipo) {
     case "sesion_proxima":
     case "hora_de_entrar":
@@ -342,9 +366,9 @@ async function sigueVigente(
         sesion.inicia_en.toISOString() === datos.iniciaEn
       );
     case "confirmar_sesion":
-      return sesion.estado === "iniciada";
+      return mismaIniciada;
     default:
-      return sesion.estado === "iniciada" && !sesion.caso_abierto;
+      return mismaIniciada && !sesion.caso_abierto;
   }
 }
 
@@ -365,8 +389,15 @@ async function intentarCorreo(
 ) {
   try {
     await correo.enviar(armarCorreo(aviso));
-  } catch {
-    // Queda para la próxima vuelta, hasta el límite de intentos.
+  } catch (error) {
+    // Queda para una vuelta siguiente, hasta el límite de intentos. El
+    // registro no lleva la dirección ni el texto.
+    console.warn("No se pudo enviar el correo de un aviso", {
+      aviso: aviso.id,
+      tipo: aviso.tipo,
+      intento: aviso.intentos_correo + 1,
+      error: error instanceof Error ? error.name : typeof error,
+    });
     return;
   }
   await db.consultar("update avisos set correo_en = $1 where id = $2", [
@@ -442,9 +473,10 @@ export async function enviar(contexto: Contexto): Promise<void> {
     `${SELECCION}
      where a.enviado_en is not null and a.correo_en is null
        and a.intentos_correo between 1 and $1
+       and a.enviado_en + a.intentos_correo * $2 * interval '1 millisecond' <= $3
      order by a.programado_para, a.id
      limit ${POR_VUELTA}`,
-    [MAXIMO_INTENTOS_CORREO - 1],
+    [MAXIMO_INTENTOS_CORREO - 1, ESPERA_REINTENTO, ahora],
   );
   for (const aviso of reintentos) {
     if (intentados.has(aviso.id)) continue;

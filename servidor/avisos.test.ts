@@ -146,6 +146,7 @@ describe("CP-L-01: recordatorios de la sesión", () => {
 
 describe("reprogramar", () => {
   it("descarta los recordatorios de la fecha anterior y programa los nuevos", async () => {
+    irA(new Date(INICIA.getTime() - 24 * HORA - 10 * MINUTO));
     await correr();
     const nueva = new Date(INICIA.getTime() + 3 * 24 * HORA);
     await entorno.contexto.db.consultar(
@@ -223,6 +224,46 @@ describe("al terminar y antes de las 48 h", () => {
     await correr();
     expect(await lista()).toEqual([]);
     expect((await filas()).every((f) => f.descartado_en !== null)).toBe(true);
+  });
+
+  it("una sesión repuesta que vuelve a iniciarse recibe sus avisos de nuevo", async () => {
+    irA(new Date(INICIA.getTime() + 5 * MINUTO));
+    await iniciada();
+    await entorno.contexto.db.consultar(
+      "update sesiones set estado = 'falta', falta_en = $1 where id = $2",
+      [entorno.contexto.reloj(), sesion.id],
+    );
+    irA(new Date(INICIA.getTime() + 26 * HORA));
+    await correr();
+    expect(await lista()).toEqual([]);
+
+    // Repone la misma sesión otro día y la profesional la inicia.
+    const nueva = new Date(INICIA.getTime() + 3 * 24 * HORA);
+    await entorno.contexto.db.consultar(
+      `update sesiones set estado = 'iniciada', inicia_en = $1,
+         iniciada_en = $2, falta_en = null where id = $3`,
+      [nueva, new Date(nueva.getTime() + MINUTO), sesion.id],
+    );
+    irA(new Date(nueva.getTime() + 60 * MINUTO));
+    await correr();
+    irA(new Date(nueva.getTime() + 30 * HORA));
+    await correr();
+    expect((await lista()).map((a) => a.aviso.tipo).sort()).toEqual([
+      "confirmar_sesion",
+      "liberacion_proxima",
+    ]);
+  });
+
+  it("no anuncia una liberación cuya hora ya pasó", async () => {
+    irA(new Date(INICIA.getTime() + 5 * MINUTO));
+    await iniciada();
+    await correr();
+    // El trabajo estuvo parado hasta después de la liberación.
+    irA(new Date(INICIA.getTime() + 49 * HORA));
+    await correr();
+    expect((await lista()).map((a) => a.aviso.tipo)).not.toContain(
+      "liberacion_proxima",
+    );
   });
 
   it("si reportó un problema, no le avisa de la liberación", async () => {
@@ -389,7 +430,10 @@ describe("envío por correo", () => {
 
   it("si el correo falla, reintenta hasta un límite sin repetir el aviso en la app", async () => {
     entorno.contexto.correo.fallar(100);
-    for (let i = 0; i < MAXIMO_INTENTOS_CORREO + 3; i++) await correr();
+    for (let i = 0; i < MAXIMO_INTENTOS_CORREO + 3; i++) {
+      await correr();
+      entorno.avanzar(5 * MINUTO);
+    }
     const [fila] = (await filas()).filter((f) => f.enviado_en !== null);
     expect(fila.intentos_correo).toBe(MAXIMO_INTENTOS_CORREO);
     expect(fila.correo_en).toBeNull();
@@ -400,6 +444,10 @@ describe("envío por correo", () => {
     entorno.contexto.correo.fallar(1);
     await correr();
     expect(correos()).toEqual([]);
+    // Reintenta después de esperar, no en la misma vuelta ni en la siguiente inmediata.
+    await correr();
+    expect(correos()).toEqual([]);
+    entorno.avanzar(5 * MINUTO);
     await correr();
     expect(correos()).toHaveLength(1);
     await correr();
@@ -433,6 +481,7 @@ describe("envío por correo", () => {
     );
     await correr();
     expect(correos()).toEqual([]);
+    expect(await lista()).toEqual([]);
   });
 
   it("varias sesiones del mismo builder: un aviso por cada una", async () => {
