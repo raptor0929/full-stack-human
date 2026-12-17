@@ -7,10 +7,10 @@ Hay un archivo por componente, con las mismas letras del doc. 01. La letra Q (si
 
 | Estado       | Qué significa                                                                                      | Casos |
 | ------------ | -------------------------------------------------------------------------------------------------- | ----- |
-| automático   | Lo comprueba un programa con `npm test`                                                            | 84    |
+| automático   | Lo comprueba un programa con `npm test`                                                            | 85    |
 | manual       | Lo prueba una persona siguiendo los pasos                                                          | 4     |
 | por escribir | Caso definido. Figura en `npm test` como pendiente (`it.todo`) y se escribe al empezar su pantalla | 60    |
-| bloqueado    | Aún no se puede probar: falta una función o una decisión                                           | 14    |
+| bloqueado    | Aún no se puede probar: falta una función o una decisión                                           | 13    |
 
 Las pruebas automáticas simulan Google y los pagos. Por eso CP-A-01 y CP-G-07 se prueban a mano antes de cada lanzamiento.
 
@@ -23,7 +23,7 @@ Las secciones 4 a 8 se prueban en las 5 sesiones del módulo, de la primera a la
 | 1. Crear cuenta / entrar                   | CP-A-02, CP-A-03, CP-A-04, CP-A-05, CP-A-06                                                                            | CP-A-01  | —                         | —                         |
 | 2. Cuestionario                            | CP-B-01, CP-B-02, CP-B-03, CP-B-04, CP-B-05, CP-B-06                                                                   | —        | —                         | CP-B-07                   |
 | 3. Inscribirse a un programa (módulo)      | CP-D-01, CP-D-02, CP-D-03, CP-D-04, CP-D-05, CP-D-06 ⚠, CP-D-07 ⚠                                                    | —        | CP-D-08                   | —                         |
-| 4. Elegir horario                          | CP-F-02, CP-F-03 ⚠, CP-F-04, CP-F-05, CP-F-06, CP-F-07 ⚠, CP-F-08, CP-F-09 ⚠, CP-F-11                               | —        | CP-F-10                   | CP-F-01                   |
+| 4. Elegir horario                          | CP-F-01, CP-F-02, CP-F-03 ⚠, CP-F-04, CP-F-05, CP-F-06, CP-F-07 ⚠, CP-F-08, CP-F-09 ⚠, CP-F-11                      | —        | CP-F-10                   | —                         |
 | 5. Pagar la sesión                         | CP-G-01, CP-G-02, CP-G-03, CP-G-04, CP-G-05, CP-G-06, CP-G-10                                                          | CP-G-07  | CP-G-08, CP-G-09, CP-G-11 | —                         |
 | 6. Ingresar a la sesión                    | CP-C-01, CP-H-03, CP-H-05, CP-H-13 ⚠                                                                                  | CP-H-04  | —                         | —                         |
 | 7. La psicóloga marca la sesión            | CP-H-06 ⚠                                                                                                             | —        | —                         | —                         |

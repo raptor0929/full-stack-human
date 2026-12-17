@@ -91,10 +91,16 @@ async function preparar() {
       await db.consultar<Sesion>("select * from sesiones where id = $1", [id])
     )[0];
 
-  const reservar = (e: Entorno, iniciaEn: string, moduloId = version.modulo_id) =>
-    e.pedir("POST", "/api/reservas", { moduloId, iniciaEn });
+  const reservar = (
+    e: Entorno,
+    iniciaEn: string,
+    moduloId = version.modulo_id,
+  ) => e.pedir("POST", "/api/reservas", { moduloId, iniciaEn });
 
-  const horarios = async (e: Entorno = entorno, moduloId = version.modulo_id) => {
+  const horarios = async (
+    e: Entorno = entorno,
+    moduloId = version.modulo_id,
+  ) => {
     const r = await e.pedir("GET", `/api/modulos/${moduloId}/horarios`);
     expect(r.estado).toBe(200);
     return r.cuerpo.horarios as string[];
@@ -141,7 +147,11 @@ describe("Reservar un horario", () => {
 
     const perdio = a.estado === 409 ? a : b;
     expect(perdio.cuerpo.error.codigo).toBe("horario_ocupado");
-    expect(perdio.cuerpo.error.cercanos).toEqual([LUNES_11, LUNES_13, LUNES_10]);
+    expect(perdio.cuerpo.error.cercanos).toEqual([
+      LUNES_11,
+      LUNES_13,
+      LUNES_10,
+    ]);
 
     const [{ n }] = await p.db.consultar<{ n: number }>(
       "select count(*)::int as n from sesiones where inicia_en = $1",
@@ -173,7 +183,12 @@ describe("Reservar un horario", () => {
     });
 
     // Hoy, sábado o una hora sin casilla no se pueden reservar.
-    for (const hora of [HOY, SABADO, "2026-12-21T14:30:00.000Z", "2026-12-23T14:00:00.000Z"]) {
+    for (const hora of [
+      HOY,
+      SABADO,
+      "2026-12-21T14:30:00.000Z",
+      "2026-12-23T14:00:00.000Z",
+    ]) {
       const r = await p.reservar(p.entorno, hora);
       expect(r.estado).toBe(409);
       expect(r.cuerpo.error.codigo).toBe("horario_no_disponible");
@@ -209,7 +224,10 @@ describe("Reservar un horario", () => {
       estado: "retenida",
       retenidaHasta: "2026-12-17T12:15:00.000Z",
     });
-    const [inscripcion] = await p.db.consultar<{ version_id: string; persona_id: string }>(
+    const [inscripcion] = await p.db.consultar<{
+      version_id: string;
+      persona_id: string;
+    }>(
       "select version_id, persona_id from inscripciones where persona_id = $1",
       [p.persona.id],
     );
@@ -264,15 +282,18 @@ describe("Reservar un horario", () => {
 
   it("no reserva en un módulo abandonado ni con una profesional de baja", async () => {
     const p = await preparar();
-    await crearInscripcion(p.db, p.persona.id, p.version.id, { estado: "abandonado" });
+    await crearInscripcion(p.db, p.persona.id, p.version.id, {
+      estado: "abandonado",
+    });
     const abandonado = await p.reservar(p.entorno, LUNES_10);
     expect(abandonado.estado).toBe(409);
     expect(abandonado.cuerpo.error.codigo).toBe("modulo_abandonado");
 
     const otro = await p.otroBuilder();
-    await p.db.consultar("update profesionales set estado = 'baja' where id = $1", [
-      p.profesional.id,
-    ]);
+    await p.db.consultar(
+      "update profesionales set estado = 'baja' where id = $1",
+      [p.profesional.id],
+    );
     const baja = await p.reservar(otro.entorno, LUNES_10);
     expect(baja.estado).toBe(409);
     expect(baja.cuerpo.error.codigo).toBe("profesional_baja");
@@ -280,12 +301,18 @@ describe("Reservar un horario", () => {
 
   it("no reserva más sesiones que las del módulo", async () => {
     const p = await preparar();
-    const inscripcion = await crearInscripcion(p.db, p.persona.id, p.version.id);
+    const inscripcion = await crearInscripcion(
+      p.db,
+      p.persona.id,
+      p.version.id,
+    );
     for (let numero = 1; numero <= 5; numero++) {
       await crearSesion(p.db, inscripcion, p.profesional.id, {
         numero,
         estado: "confirmada",
-        inicia_en: new Date(Date.parse("2026-11-02T14:00:00Z") + numero * 24 * HORA),
+        inicia_en: new Date(
+          Date.parse("2026-11-02T14:00:00Z") + numero * 24 * HORA,
+        ),
       });
     }
     const r = await p.reservar(p.entorno, LUNES_10);
@@ -296,9 +323,11 @@ describe("Reservar un horario", () => {
   it("avisa a la profesional y, la primera vez con ella, deja la asignación para el sitio de pacientes", async () => {
     const p = await preparar();
     const r = await p.reservar(p.entorno, LUNES_10);
-    const avisos = await p.db.consultar<{ persona_id: string; tipo: string; datos: Record<string, unknown> }>(
-      "select persona_id, tipo, datos from avisos",
-    );
+    const avisos = await p.db.consultar<{
+      persona_id: string;
+      tipo: string;
+      datos: Record<string, unknown>;
+    }>("select persona_id, tipo, datos from avisos");
     expect(avisos).toEqual([
       {
         persona_id: p.profesional.persona_id,
@@ -348,9 +377,17 @@ describe("Reservar un horario", () => {
     expect((await p.reservar(profesional, LUNES_10)).estado).toBe(403);
     expect((await p.reservar(p.base, LUNES_10)).estado).toBe(401);
     expect(
-      (await p.reservar(p.entorno, LUNES_10, "00000000-0000-4000-8000-000000000000")).estado,
+      (
+        await p.reservar(
+          p.entorno,
+          LUNES_10,
+          "00000000-0000-4000-8000-000000000000",
+        )
+      ).estado,
     ).toBe(404);
-    expect((await p.reservar(p.entorno, LUNES_10, "no-es-un-id")).estado).toBe(404);
+    expect((await p.reservar(p.entorno, LUNES_10, "no-es-un-id")).estado).toBe(
+      404,
+    );
   });
 });
 
@@ -361,15 +398,23 @@ describe("Reprogramar", () => {
 
     const r = await reprogramar(p.entorno, sesion.id, MARTES_10);
     expect(r.estado).toBe(200);
-    expect(r.cuerpo.sesion).toMatchObject({ id: sesion.id, iniciaEn: MARTES_10, estado: "reservada" });
+    expect(r.cuerpo.sesion).toMatchObject({
+      id: sesion.id,
+      iniciaEn: MARTES_10,
+      estado: "reservada",
+    });
 
     const movida = await p.leerSesion(sesion.id);
     expect(movida.inicia_en).toEqual(new Date(MARTES_10));
     expect(movida.faltas).toBe(0);
-    const pagos = await p.db.consultar<{ id: string; sesion_id: string; estado: string }>(
-      "select id, sesion_id, estado from pagos",
-    );
-    expect(pagos).toEqual([{ id: pago.id, sesion_id: sesion.id, estado: "protegido" }]);
+    const pagos = await p.db.consultar<{
+      id: string;
+      sesion_id: string;
+      estado: string;
+    }>("select id, sesion_id, estado from pagos");
+    expect(pagos).toEqual([
+      { id: pago.id, sesion_id: sesion.id, estado: "protegido" },
+    ]);
   });
 
   it("CP-F-02 · a 24 h exactas todavía es gratis", async () => {
@@ -390,7 +435,9 @@ describe("Reprogramar", () => {
     expect(aviso.estado).toBe(409);
     expect(aviso.cuerpo.error.codigo).toBe("cuenta_como_falta");
     expect(aviso.cuerpo.error.mensaje).toMatch(/primera falta/);
-    expect((await p.leerSesion(sesion.id)).inicia_en).toEqual(new Date(LUNES_10));
+    expect((await p.leerSesion(sesion.id)).inicia_en).toEqual(
+      new Date(LUNES_10),
+    );
 
     const r = await reprogramar(p.entorno, sesion.id, MARTES_10, true);
     expect(r.estado).toBe(200);
@@ -402,21 +449,28 @@ describe("Reprogramar", () => {
       [inscripcion.id],
     );
     expect(insc.faltas).toBe(1);
-    const [{ n }] = await p.db.consultar<{ n: number }>("select count(*)::int as n from pagos");
+    const [{ n }] = await p.db.consultar<{ n: number }>(
+      "select count(*)::int as n from pagos",
+    );
     expect(n).toBe(1);
   });
 
   it("CP-F-07 · desde otro dispositivo se ve el horario nuevo", async () => {
     const p = await preparar();
     const { sesion } = await p.sesionPagada();
-    expect((await reprogramar(p.entorno, sesion.id, MARTES_10)).estado).toBe(200);
+    expect((await reprogramar(p.entorno, sesion.id, MARTES_10)).estado).toBe(
+      200,
+    );
 
     // Otro dispositivo: la misma cuenta, sin nada guardado en el navegador.
     const otroDispositivo = p.base.como(identidadDe(p.persona));
     const r = await otroDispositivo.pedir("GET", "/api/mis-sesiones");
     expect(r.estado).toBe(200);
     expect(r.cuerpo.sesiones).toHaveLength(1);
-    expect(r.cuerpo.sesiones[0]).toMatchObject({ id: sesion.id, iniciaEn: MARTES_10 });
+    expect(r.cuerpo.sesiones[0]).toMatchObject({
+      id: sesion.id,
+      iniciaEn: MARTES_10,
+    });
   });
 
   it("CP-F-08 · con la oportunidad ya usada y menos de 24 h no se puede, ni con la dirección directa, y explica por qué", async () => {
@@ -444,7 +498,9 @@ describe("Reprogramar", () => {
   it("CP-F-08 · con el módulo completo las faltas se cuentan en todo el módulo", async () => {
     const p = await preparar();
     const { sesion, inscripcion } = await p.sesionPagada({}, "completo");
-    await p.db.consultar("update inscripciones set faltas = 1 where id = $1", [inscripcion.id]);
+    await p.db.consultar("update inscripciones set faltas = 1 where id = $1", [
+      inscripcion.id,
+    ]);
     p.base.avanzar(Date.parse(LUNES_10) - Date.parse(AHORA) - 2 * HORA);
     const r = await reprogramar(p.entorno, sesion.id, MARTES_10, true);
     expect(r.estado).toBe(409);
@@ -460,7 +516,10 @@ describe("Reprogramar", () => {
     const otroModulo = await crearModuloPublicado(p.db, otra.id);
     await p.abrir(otra.id, LUNES_10, LUNES_11, MARTES_10);
 
-    expect(await p.horarios(p.entorno, otroModulo.modulo_id)).toEqual([LUNES_11, MARTES_10]);
+    expect(await p.horarios(p.entorno, otroModulo.modulo_id)).toEqual([
+      LUNES_11,
+      MARTES_10,
+    ]);
     const choque = await p.reservar(p.entorno, LUNES_10, otroModulo.modulo_id);
     expect(choque.estado).toBe(409);
     expect(choque.cuerpo.error.codigo).toBe("choque_propio");
@@ -470,7 +529,11 @@ describe("Reprogramar", () => {
       modulo: "Módulo de ejemplo",
     });
 
-    const otraHora = await p.reservar(p.entorno, LUNES_11, otroModulo.modulo_id);
+    const otraHora = await p.reservar(
+      p.entorno,
+      LUNES_11,
+      otroModulo.modulo_id,
+    );
     expect(otraHora.estado).toBe(201);
 
     // Reprogramar el primero a la hora del segundo tampoco.
@@ -478,7 +541,9 @@ describe("Reprogramar", () => {
     expect(r.estado).toBe(409);
     expect(r.cuerpo.error.codigo).toBe("choque_propio");
     expect(r.cuerpo.error.sesion.id).toBe(otraHora.cuerpo.sesion.id);
-    expect((await p.leerSesion(sesion.id)).inicia_en).toEqual(new Date(LUNES_10));
+    expect((await p.leerSesion(sesion.id)).inicia_en).toEqual(
+      new Date(LUNES_10),
+    );
   });
 
   it("CP-H-13 · pasados 5 minutos sin que la profesional la inicie, se ve «no realizada» y no se puede confirmar", async () => {
@@ -486,7 +551,10 @@ describe("Reprogramar", () => {
     const { sesion } = await p.sesionPagada();
     p.base.avanzar(Date.parse(LUNES_10) - Date.parse(AHORA) + 5 * MINUTO);
     let r = await p.entorno.pedir("GET", "/api/mis-sesiones");
-    expect(r.cuerpo.sesiones[0]).toMatchObject({ estado: "reservada", puedeConfirmar: false });
+    expect(r.cuerpo.sesiones[0]).toMatchObject({
+      estado: "reservada",
+      puedeConfirmar: false,
+    });
 
     p.base.avanzar(1000);
     r = await p.entorno.pedir("GET", "/api/mis-sesiones");
@@ -503,7 +571,10 @@ describe("Reprogramar", () => {
       [sesion.id, LUNES_10],
     );
     r = await p.entorno.pedir("GET", "/api/mis-sesiones");
-    expect(r.cuerpo.sesiones[0]).toMatchObject({ estado: "iniciada", puedeConfirmar: true });
+    expect(r.cuerpo.sesiones[0]).toMatchObject({
+      estado: "iniciada",
+      puedeConfirmar: true,
+    });
   });
 
   it("CP-H-14 · tras la primera falta, repone dentro de las 48 h sin pagar de nuevo y se borra la fecha de la falta", async () => {
@@ -517,10 +588,18 @@ describe("Reprogramar", () => {
     });
     p.base.avanzar(faltaEn.getTime() - Date.parse(AHORA) + HORA);
 
-    const r = await reprogramar(p.entorno, sesion.id, "2026-12-23T14:00:00.000Z");
+    const r = await reprogramar(
+      p.entorno,
+      sesion.id,
+      "2026-12-23T14:00:00.000Z",
+    );
     expect(r.estado).toBe(409); // el miércoles no está abierto
     await p.abrir(p.profesional.id, "2026-12-23T14:00:00.000Z");
-    const ok = await reprogramar(p.entorno, sesion.id, "2026-12-23T14:00:00.000Z");
+    const ok = await reprogramar(
+      p.entorno,
+      sesion.id,
+      "2026-12-23T14:00:00.000Z",
+    );
     expect(ok.estado).toBe(200);
     expect(await p.leerSesion(sesion.id)).toMatchObject({
       estado: "reservada",
@@ -539,18 +618,30 @@ describe("Reprogramar", () => {
     await p.abrir(p.profesional.id, "2027-01-04T14:00:00.000Z");
     // Una semana después sigue pudiendo.
     p.base.avanzar(Date.parse(LUNES_10) - Date.parse(AHORA) + 7 * 24 * HORA);
-    const r = await reprogramar(p.entorno, sesion.id, "2027-01-04T14:00:00.000Z");
+    const r = await reprogramar(
+      p.entorno,
+      sesion.id,
+      "2027-01-04T14:00:00.000Z",
+    );
     expect(r.estado).toBe(200);
-    expect(await p.leerSesion(sesion.id)).toMatchObject({ estado: "reservada", faltas: 0 });
+    expect(await p.leerSesion(sesion.id)).toMatchObject({
+      estado: "reservada",
+      faltas: 0,
+    });
   });
 
   it("CP-I-02 · una reservada que nadie inició pasados 5 minutos también se reprograma sin falta", async () => {
     const p = await preparar();
     const { sesion } = await p.sesionPagada();
-    p.base.avanzar(Date.parse(LUNES_10) - Date.parse(AHORA) + 5 * MINUTO + 1000);
+    p.base.avanzar(
+      Date.parse(LUNES_10) - Date.parse(AHORA) + 5 * MINUTO + 1000,
+    );
     const r = await reprogramar(p.entorno, sesion.id, MARTES_10);
     expect(r.estado).toBe(200);
-    expect(await p.leerSesion(sesion.id)).toMatchObject({ estado: "reservada", faltas: 0 });
+    expect(await p.leerSesion(sesion.id)).toMatchObject({
+      estado: "reservada",
+      faltas: 0,
+    });
   });
 
   it("CP-M-23 · la casilla anterior vuelve a estar disponible y la nueva queda ocupada", async () => {
@@ -560,7 +651,9 @@ describe("Reprogramar", () => {
     expect(await p.horarios(otro.entorno)).not.toContain(LUNES_10);
     expect(await p.horarios(otro.entorno)).toContain(MARTES_10);
 
-    expect((await reprogramar(p.entorno, sesion.id, MARTES_10)).estado).toBe(200);
+    expect((await reprogramar(p.entorno, sesion.id, MARTES_10)).estado).toBe(
+      200,
+    );
     const libres = await p.horarios(otro.entorno);
     expect(libres).toContain(LUNES_10);
     expect(libres).not.toContain(MARTES_10);
@@ -579,12 +672,20 @@ describe("Reprogramar", () => {
     await p.abrir(p.profesional.id, "2026-12-28T14:00:00.000Z");
     p.base.avanzar(faltaEn.getTime() + 48 * HORA - Date.parse(AHORA) + 1000);
 
-    const tarde = await reprogramar(p.entorno, sesion.id, "2026-12-28T14:00:00.000Z");
+    const tarde = await reprogramar(
+      p.entorno,
+      sesion.id,
+      "2026-12-28T14:00:00.000Z",
+    );
     expect(tarde.estado).toBe(409);
     expect(tarde.cuerpo.error.codigo).toBe("reposicion_vencida");
 
     p.base.avanzar(-1000);
-    const justo = await reprogramar(p.entorno, sesion.id, "2026-12-28T14:00:00.000Z");
+    const justo = await reprogramar(
+      p.entorno,
+      sesion.id,
+      "2026-12-28T14:00:00.000Z",
+    );
     expect(justo.estado).toBe(200);
   });
 
@@ -594,8 +695,12 @@ describe("Reprogramar", () => {
     const otro = await p.otroBuilder();
     const r = await reprogramar(otro.entorno, sesion.id, MARTES_10);
     expect(r.estado).toBe(404);
-    expect((await p.leerSesion(sesion.id)).inicia_en).toEqual(new Date(LUNES_10));
-    expect((await reprogramar(otro.entorno, "no-es-un-id", MARTES_10)).estado).toBe(404);
+    expect((await p.leerSesion(sesion.id)).inicia_en).toEqual(
+      new Date(LUNES_10),
+    );
+    expect(
+      (await reprogramar(otro.entorno, "no-es-un-id", MARTES_10)).estado,
+    ).toBe(404);
     const lista = await otro.entorno.pedir("GET", "/api/mis-sesiones");
     expect(lista.cuerpo.sesiones).toEqual([]);
   });
@@ -603,22 +708,28 @@ describe("Reprogramar", () => {
   it("no reprograma en un módulo abandonado, una sesión sin pagar ni una que ya empezó", async () => {
     const p = await preparar();
     const { sesion, inscripcion } = await p.sesionPagada();
-    await p.db.consultar("update inscripciones set estado = 'abandonado' where id = $1", [
-      inscripcion.id,
-    ]);
+    await p.db.consultar(
+      "update inscripciones set estado = 'abandonado' where id = $1",
+      [inscripcion.id],
+    );
     const abandonado = await reprogramar(p.entorno, sesion.id, MARTES_10);
     expect(abandonado.estado).toBe(409);
     expect(abandonado.cuerpo.error.codigo).toBe("modulo_abandonado");
 
     const otro = await p.otroBuilder();
     const retenida = await p.reservar(otro.entorno, LUNES_12);
-    const sinPagar = await reprogramar(otro.entorno, retenida.cuerpo.sesion.id, MARTES_10);
+    const sinPagar = await reprogramar(
+      otro.entorno,
+      retenida.cuerpo.sesion.id,
+      MARTES_10,
+    );
     expect(sinPagar.estado).toBe(409);
     expect(sinPagar.cuerpo.error.codigo).toBe("no_reprogramable");
 
-    await p.db.consultar("update inscripciones set estado = 'en_curso' where id = $1", [
-      inscripcion.id,
-    ]);
+    await p.db.consultar(
+      "update inscripciones set estado = 'en_curso' where id = $1",
+      [inscripcion.id],
+    );
     p.base.avanzar(Date.parse(LUNES_10) - Date.parse(AHORA) + MINUTO);
     const empezo = await reprogramar(p.entorno, sesion.id, MARTES_10, true);
     expect(empezo.estado).toBe(409);
@@ -628,7 +739,9 @@ describe("Reprogramar", () => {
   it("avisa a la profesional y al builder, y deja constancia en el historial", async () => {
     const p = await preparar();
     const { sesion } = await p.sesionPagada();
-    expect((await reprogramar(p.entorno, sesion.id, MARTES_10)).estado).toBe(200);
+    expect((await reprogramar(p.entorno, sesion.id, MARTES_10)).estado).toBe(
+      200,
+    );
     const avisos = await p.db.consultar<{ persona_id: string; tipo: string }>(
       "select persona_id, tipo from avisos order by tipo",
     );
@@ -636,11 +749,17 @@ describe("Reprogramar", () => {
       { persona_id: p.profesional.persona_id, tipo: "nueva_reserva" },
       { persona_id: p.persona.id, tipo: "sesion_pagada" },
     ]);
-    const cambios = await p.db.consultar<{ accion: string; objeto: string; quien: string }>(
-      "select accion, objeto, quien from cambios",
-    );
+    const cambios = await p.db.consultar<{
+      accion: string;
+      objeto: string;
+      quien: string;
+    }>("select accion, objeto, quien from cambios");
     expect(cambios).toEqual([
-      { accion: "sesion.reprogramar", objeto: `sesiones/${sesion.id}`, quien: p.persona.id },
+      {
+        accion: "sesion.reprogramar",
+        objeto: `sesiones/${sesion.id}`,
+        quien: p.persona.id,
+      },
     ]);
   });
 });

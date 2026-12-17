@@ -4,8 +4,9 @@ Qué significa cada estado: [README](README.md).
 
 ## CP-F-01 · Dos builders y el mismo horario
 
-- Estado: bloqueado
-- Motivo: Falta la base de datos (R-P-01)
+- Estado: automático
+- Resultado hoy: pasa en el servidor; la pantalla se prueba al conectarla
+- Prueba: `servidor/reservas.test.ts`
 - Prioridad: alta
 - Sección del recorrido: 4. Elegir horario
 - Relacionado: R-F-03, plan de QA sección 6
