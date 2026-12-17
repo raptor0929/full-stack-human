@@ -122,28 +122,24 @@ describe("3 · Inscribirse a un programa (módulo)", () => {
     expect(screen.getByText(guidelines)).toBeInTheDocument();
   });
 
-  it(
-    "CP-D-07: la ficha muestra foto, biografía e idiomas de quien entrena",
-    () => {
-      const bio = "Acompaña a equipos de tecnología desde 2018.";
-      setModule(
-        {},
-        {
-          photo: "data:image/png;base64,iVBORw0KGgo=",
-          bio,
-          languages: ["Español", "Quechua"],
-        },
-      );
-      openApp(`#/modulo/${MODULE.id}`);
-      expect(screen.getByText("Shirley Ali")).toBeInTheDocument();
-      expect(screen.getByRole("img", { name: /Shirley Ali/ })).toHaveAttribute(
-        "src",
-      );
-      expect(screen.getByText(bio)).toBeInTheDocument();
-      expect(document.body).toHaveTextContent(/Español.*Quechua/);
-    },
-  );
-
+  it("CP-D-07: la ficha muestra foto, biografía e idiomas de quien entrena", () => {
+    const bio = "Acompaña a equipos de tecnología desde 2018.";
+    setModule(
+      {},
+      {
+        photo: "data:image/png;base64,iVBORw0KGgo=",
+        bio,
+        languages: ["Español", "Quechua"],
+      },
+    );
+    openApp(`#/modulo/${MODULE.id}`);
+    expect(screen.getByText("Shirley Ali")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /Shirley Ali/ })).toHaveAttribute(
+      "src",
+    );
+    expect(screen.getByText(bio)).toBeInTheDocument();
+    expect(document.body).toHaveTextContent(/Español.*Quechua/);
+  });
 });
 
 describe("catálogo", () => {
@@ -183,10 +179,11 @@ describe("pantallas", () => {
   });
 
   it("CP-D-04: invites to book the first session with the human CTA", () => {
+    const available = findModule("manejo-del-enfado")!;
     render(
       <ModuleDetail
-        module={MODULE}
-        progress={moduleProgress([], MODULE.id)}
+        module={available}
+        progress={moduleProgress([], available.id)}
         onBack={vi.fn()}
         onSchedule={vi.fn()}
         onOpenSession={vi.fn()}

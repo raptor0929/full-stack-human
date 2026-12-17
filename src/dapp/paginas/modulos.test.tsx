@@ -115,10 +115,7 @@ describe("CP-G-09: un precio por moneda", () => {
   });
 
   it("el precio es el mismo para cualquier módulo", () => {
-    abrir(
-      { name: "modulo", id: "trabajo-en-equipo" },
-      { precios: [BOB, ARS] },
-    );
+    abrir({ name: "modulo", id: "trabajo-en-equipo" }, { precios: [BOB, ARS] });
     expect(precio()).toHaveTextContent("100 Bs");
     expect(precio()).toHaveTextContent("15.000 ARS");
   });
