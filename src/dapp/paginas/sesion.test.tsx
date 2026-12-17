@@ -13,7 +13,13 @@ import {
   session,
   ticket,
 } from "../flujo/preparar";
-import { loadBookings, moduleProgress, saveBooking } from "../bookings";
+import {
+  canConfirm,
+  loadBookings,
+  moduleProgress,
+  rescheduleBooking,
+  saveBooking,
+} from "../bookings";
 
 /** La sesión 1 es el martes 6 de octubre, 19:00 en La Paz (23:00 UTC). */
 const at = (iso: string) => vi.setSystemTime(new Date(iso));
@@ -126,6 +132,24 @@ describe("Ticket de la sesión", () => {
       noButton(/^Confirmar/);
     });
 
+    it("una sesión repuesta no se confirma con la marca del horario anterior", () => {
+      at("2026-10-07T15:00:00.000Z");
+      const repuesta = rescheduleBooking(
+        session(1, "funded", ABSENT),
+        new Date("2026-10-13T23:00:00.000Z"),
+      );
+      expect(canConfirm(repuesta)).toBe(false);
+      saveBooking(repuesta);
+      openApp("#/sesion/CSESION1");
+      expect(estado()).toHaveTextContent("Sesión programada");
+      noButton(/^Confirmar/);
+      expect(document.body).not.toHaveTextContent(/se libera solo/);
+      cleanup();
+      openApp("#/sesion/CSESION1/confirmar");
+      noButton(/^Confirmar/);
+      expect(mock.escrow.release).not.toHaveBeenCalled();
+    });
+
     it("CP-H-14: después de 48 h ya no se repone y falta liberar el pago", () => {
       at("2026-10-08T23:20:01.000Z");
       saveBooking(session(1, "funded", ABSENT));
@@ -196,6 +220,17 @@ describe("Ticket de la sesión", () => {
     saveBooking(session(1, "approved", MARKED));
     const user = openApp("#/sesion/CSESION1");
     expect(document.body).toHaveTextContent("Falta un paso: liberar el pago");
+    await user.click(button("Reintentar"));
+    await user.click(button("Liberar el pago"));
+    expect(await screen.findByText("Sesión 1 confirmada.")).toBeInTheDocument();
+    expect(mock.escrow.approve).not.toHaveBeenCalled();
+    expect(mock.escrow.release).toHaveBeenCalledOnce();
+  });
+
+  it("una sesión ya confirmada sin la marca guardada (otro dispositivo) solo reintenta liberar", async () => {
+    at(SESSION_ENDED.toISOString());
+    saveBooking(session(1, "approved"));
+    const user = openApp("#/sesion/CSESION1");
     await user.click(button("Reintentar"));
     await user.click(button("Liberar el pago"));
     expect(await screen.findByText("Sesión 1 confirmada.")).toBeInTheDocument();

@@ -197,7 +197,9 @@ export function meetIsOpen(booking: Booking, now = new Date()) {
 export function canConfirm(booking: Booking) {
   if (booking.status !== "funded" && booking.status !== "approved")
     return false;
-  return Boolean(booking.psychologistMarkedAt) && !isAbsence(booking);
+  // Ya confirmó: solo falta liberar, y eso no depende de la marca.
+  if (booking.status === "approved") return true;
+  return markedAt(booking) !== null && !isAbsence(booking);
 }
 
 /** Minutos que tiene la profesional para iniciarla. */
@@ -216,11 +218,23 @@ export function startDeadline(booking: Booking) {
   );
 }
 
+/**
+ * Cuándo la profesional inició este horario. Una marca anterior a que se
+ * abra la sala es de un horario viejo (por ejemplo, antes de reponer una
+ * falta) y no cuenta.
+ */
+export function markedAt(booking: Booking) {
+  if (!booking.psychologistMarkedAt) return null;
+  const marked = new Date(booking.psychologistMarkedAt);
+  const opens = sessionStart(booking).getTime() - MEET_OPENS_MINUTES * 60_000;
+  return marked.getTime() >= opens ? marked : null;
+}
+
 /** Pagada y sin la marca de la profesional después de su plazo. */
 export function notStarted(booking: Booking, now = new Date()) {
   return (
     booking.status === "funded" &&
-    !booking.psychologistMarkedAt &&
+    !markedAt(booking) &&
     !isAbsence(booking) &&
     now.getTime() > startDeadline(booking).getTime()
   );
@@ -256,8 +270,9 @@ export function canMakeUp(booking: Booking, now = new Date()) {
 }
 
 export function autoReleaseAt(booking: Booking) {
-  return booking.psychologistMarkedAt
-    ? addHours(booking.psychologistMarkedAt, AUTO_RELEASE_HOURS)
+  const marked = markedAt(booking);
+  return marked
+    ? new Date(marked.getTime() + AUTO_RELEASE_HOURS * 3_600_000)
     : null;
 }
 

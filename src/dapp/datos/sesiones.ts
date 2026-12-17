@@ -3,6 +3,7 @@ import {
   advanceBooking,
   type Booking,
   canConfirm,
+  markedAt,
   loadBookings,
   saveBooking,
 } from "../bookings";
@@ -40,7 +41,7 @@ export function useSesionesLocal(base: BaseLocal): DatosSesiones {
     estado: base.operacion,
     limpiar: () => setOperacion({ step: "idle", error: null }),
     async simularInicio(reserva) {
-      if (reserva.status !== "funded" || reserva.psychologistMarkedAt) return;
+      if (reserva.status !== "funded" || markedAt(reserva)) return;
       guardarReserva({
         ...reserva,
         psychologistMarkedAt: new Date().toISOString(),

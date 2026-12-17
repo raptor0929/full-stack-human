@@ -78,16 +78,13 @@ describe("6 · Ingresar a la sesión", () => {
     expect(next).toHaveTextContent("19:00 · Google Meet con Shirley Ali");
   });
 
-  it(
-    "CP-H-13: si la psicóloga no la inició, dice «Sesión no realizada»",
-    () => {
-      vi.setSystemTime(new Date("2026-10-06T23:05:01.000Z")); // 5 min y 1 s
-      saveBooking(session(1));
-      openApp("#/sesion/CSESION1");
-      expect(screen.getByText("Sesión no realizada")).toBeInTheDocument();
-      noButton(/^Confirmar/);
-    },
-  );
+  it("CP-H-13: si la psicóloga no la inició, dice «Sesión no realizada»", () => {
+    vi.setSystemTime(new Date("2026-10-06T23:05:01.000Z")); // 5 min y 1 s
+    saveBooking(session(1));
+    openApp("#/sesion/CSESION1");
+    expect(screen.getByText("Sesión no realizada")).toBeInTheDocument();
+    noButton(/^Confirmar/);
+  });
 });
 
 describe("7 · La psicóloga marca la sesión al inicio", () => {
@@ -209,14 +206,11 @@ describe("8 · Confirmar la sesión y liberar el pago", () => {
     const IN_TIME = new Date("2026-10-08T23:19:00.000Z"); // 47 h 59 min
     const TOO_LATE = new Date("2026-10-08T23:21:00.000Z"); // 48 h 1 min
 
-    it(
-      "CP-H-14: la primera vez reprograma sin pagar, dentro de 48 h",
-      async () => {
-        vi.setSystemTime(IN_TIME);
-        saveBooking(session(1, "funded", ABSENT));
-        await replaceSession();
-      },
-    );
+    it("CP-H-14: la primera vez reprograma sin pagar, dentro de 48 h", async () => {
+      vi.setSystemTime(IN_TIME);
+      saveBooking(session(1, "funded", ABSENT));
+      await replaceSession();
+    });
 
     it.each([
       ["no la reemplazó en 48 h", ABSENT, TOO_LATE],
@@ -298,7 +292,7 @@ describe("pantallas", () => {
       <ConfirmSession
         booking={{
           ...booking({ sessionNumber: SESSIONS_PER_MODULE }),
-          // La psicóloga ya la marcó (CP-H-06); el campo aún no existe en la app.
+          // La psicóloga ya la marcó (CP-H-06).
           ...{ psychologistMarkedAt: "2026-10-06T23:02:00.000Z" },
         }}
         module={MODULE}

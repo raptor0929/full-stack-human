@@ -19,6 +19,7 @@ import {
   canMakeUp,
   canReschedule,
   isAbsence,
+  markedAt,
   makeUpDeadline,
   meetIsOpen,
   minutesUntil,
@@ -121,7 +122,7 @@ function estadoTicket(booking: Booking, now: Date): EstadoTicket {
         return canMakeUp(booking, now)
           ? "falta_reponible"
           : "perdida_por_liberar";
-      if (booking.psychologistMarkedAt) return "iniciada";
+      if (markedAt(booking)) return "iniciada";
       if (notStarted(booking, now)) return "no_realizada";
       if (sessionHasPassed(booking, now)) return "esperando";
       return meetIsOpen(booking, now) ? "por_empezar" : "programada";
@@ -208,9 +209,7 @@ export function Ticket({
   const open = meetIsOpen(booking, now);
   const opensAt = new Date(start.getTime() - MEET_OPENS_MINUTES * 60_000);
   const minutesLeft = Math.max(1, minutesUntil(booking, now));
-  const markedAt = booking.psychologistMarkedAt
-    ? new Date(booking.psychologistMarkedAt)
-    : null;
+  const marked = markedAt(booking);
   const autoRelease = autoReleaseAt(booking);
   const absentAt = booking.studentAbsentAt
     ? new Date(booking.studentAbsentAt)
@@ -351,8 +350,8 @@ export function Ticket({
         body: (
           <>
             Tu profesional inició esta sesión a las{" "}
-            {markedAt && formatTime(markedAt, tz)}. ¿Ya terminó? Al confirmar,
-            tu pago se libera.
+            {marked && formatTime(marked, tz)}. ¿Ya terminó? Al confirmar, tu
+            pago se libera.
           </>
         ),
         note: autoRelease && (
@@ -624,9 +623,7 @@ export function ConfirmSession({
   const busy = state.step !== "idle";
   const psychologist = module.psychologist;
   const tz = booking.timezone;
-  const markedAt = booking.psychologistMarkedAt
-    ? new Date(booking.psychologistMarkedAt)
-    : null;
+  const marked = markedAt(booking);
   const autoRelease = autoReleaseAt(booking);
   const confirmable = canConfirm(booking);
   const stepLabel =
@@ -649,18 +646,22 @@ export function ConfirmSession({
               : `Sesión ${booking.sessionNumber} · ${module.skill}`}
           </Label>
           <h1 className="fa-h1 fa-mt-12">
-            {!markedAt
-              ? "Tu profesional todavía no inicia la sesión"
-              : last
-                ? "¿Recibiste tu última sesión?"
-                : "¿Recibiste tu sesión?"}
+            {booking.status === "approved"
+              ? "Falta un paso: liberar el pago"
+              : !marked
+                ? "Tu profesional todavía no inicia la sesión"
+                : last
+                  ? "¿Recibiste tu última sesión?"
+                  : "¿Recibiste tu sesión?"}
           </h1>
           <p className="fa-muted fa-mt-12">
-            {!markedAt
-              ? "Podrás confirmar cuando tu profesional la inicie. Si tuviste un problema, puedes reportarlo."
-              : last
-                ? "Al confirmar se libera el último pago y completas el módulo."
-                : "Al confirmar, tu pago se libera a tu profesional."}
+            {booking.status === "approved"
+              ? "Tu confirmación quedó guardada. Al reintentar solo se repite la liberación."
+              : !marked
+                ? "Podrás confirmar cuando tu profesional la inicie. Si tuviste un problema, puedes reportarlo."
+                : last
+                  ? "Al confirmar se libera el último pago y completas el módulo."
+                  : "Al confirmar, tu pago se libera a tu profesional."}
           </p>
           {last && (
             <div className="fa-mt-20">
@@ -678,9 +679,9 @@ export function ConfirmSession({
           >
             <li className="fa-confirm-row">
               <span
-                className={`fa-check-dot ${markedAt ? "is-done" : "is-pending"}`}
+                className={`fa-check-dot ${marked ? "is-done" : "is-pending"}`}
               >
-                {markedAt ? (
+                {marked ? (
                   <Check size={18} aria-hidden="true" />
                 ) : (
                   <Clock size={16} aria-hidden="true" />
@@ -688,12 +689,12 @@ export function ConfirmSession({
               </span>
               <div>
                 <b>
-                  {markedAt
+                  {marked
                     ? `${psychologist.name} inició la sesión`
                     : `${psychologist.name} todavía no la inicia`}
                 </b>
                 <p className="fa-xs fa-muted">
-                  {markedAt ? `A las ${formatTime(markedAt, tz)}` : "Pendiente"}
+                  {marked ? `A las ${formatTime(marked, tz)}` : "Pendiente"}
                 </p>
               </div>
             </li>
@@ -720,7 +721,7 @@ export function ConfirmSession({
             </li>
           </ul>
 
-          {last && markedAt && (
+          {last && marked && (
             <div className="fa-card fa-card--tight fa-row fa-mt-16">
               <span className="fa-warning">
                 <IconCredencial />
