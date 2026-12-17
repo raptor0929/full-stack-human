@@ -160,8 +160,9 @@ Sitio privado para las psicólogas, con su propia base de datos. Qué significa 
 
 ## CP-Q-13 · Qué sabe la app de las pruebas
 
-- Estado: por escribir
-- Motivo: El caso está definido. Su test se escribe al empezar esa pantalla
+- Estado: automático
+- Resultado hoy: pasa el contrato entre los dos sitios; el envío se prueba al construir la sincronización
+- Prueba: `compartido/contrato.test.ts`
 - Prioridad: alta
 - Sección del recorrido: Pacientes 4. Protección de los datos
 - Relacionado: CP-M-36, R-M-06
@@ -186,8 +187,9 @@ Sitio privado para las psicólogas, con su propia base de datos. Qué significa 
 
 ## CP-Q-15 · El sitio de pacientes no responde
 
-- Estado: por escribir
-- Motivo: El caso está definido. Su test se escribe al empezar esa pantalla
+- Estado: automático
+- Resultado hoy: pasa. Con el guardado del check caído se avisa y siguen el panel, los módulos y las sesiones
+- Prueba: `paginas/check.test.tsx`
 - Prioridad: media
 - Sección del recorrido: Pacientes 4. Protección de los datos
 - Relacionado: CP-B-07
