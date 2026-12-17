@@ -220,9 +220,20 @@ async function prepararLiberacion(
             f.estado !== "perdida" &&
             f.estado !== "cancelada",
         )?.id;
+  // Nunca la fila de una sesión que todavía puede liberarse por su cuenta
+  // (en disputa): perdería su lugar para cuando se resuelva.
+  const sinFuturo = new Set([
+    ...yaLiberadas,
+    ...resultado.partes.map((p) => p.sesion),
+  ]);
   const comun = libre(sesion.id)
     ? sesion.id
-    : filas.find((f) => !f.liberada)?.id;
+    : filas.find(
+        (f) =>
+          !f.liberada &&
+          sinFuturo.has(f.numero) &&
+          !enDisputa.includes(f.numero),
+      )?.id;
   const grupos = new Map<string, { centavos: number; numeros: number[] }>();
   for (const parte of resultado.partes) {
     const destino = propia(parte.sesion) ?? comun;

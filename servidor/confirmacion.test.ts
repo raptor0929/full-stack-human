@@ -666,6 +666,35 @@ describe("faltas", () => {
     expect(e.liberadas()).toHaveLength(2);
   });
 
+  it("liberar lo restante con otra sesión en disputa no ocupa su lugar; al resolverse se libera todo", async () => {
+    const e = await escenario({ modalidad: "completo", agendadas: 2 });
+    await e.iniciada(e.sesiones[0]);
+    await abrirCaso(e.db, e.sesiones[0].id);
+    await e.iniciada(e.sesiones[1]);
+    await e.confirmar(e.sesiones[1]);
+    // Sin una fila libre para las sesiones que nunca se agendaron, no cambia nada.
+    await expect(
+      liberarRestante(e.entorno.contexto, e.sesiones[1].id),
+    ).rejects.toMatchObject({ codigo: "conflicto" });
+    const enDisputa = await e.db.consultar(
+      "select 1 from liberaciones where sesion_id = $1",
+      [e.sesiones[0].id],
+    );
+    expect(enDisputa).toEqual([]);
+    expect((await e.pago()).estado).toBe("parcial");
+    expect(e.liberadas().map((o) => o.monto)).toEqual([15_000]);
+
+    await e.db.consultar(
+      `update casos set estado = 'cerrado', decision = 'liberar', decidido_en = $2
+       where sesion_id = $1`,
+      [e.sesiones[0].id, LUNES],
+    );
+    await liberarRestante(e.entorno.contexto, e.sesiones[0].id);
+    const total = (await e.liberaciones()).reduce((t, l) => t + l.monto, 0);
+    expect(total).toBe(75_000);
+    expect((await e.pago()).estado).toBe("liberado");
+  });
+
   it("un reporte abierto detiene el plazo para reponer", async () => {
     const e = await escenario();
     await e.iniciada(e.sesiones[0]);
