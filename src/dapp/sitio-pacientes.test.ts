@@ -25,7 +25,6 @@ describe("Pacientes 3. Carpeta del paciente", () => {
 });
 
 describe("Pacientes 4. Protección de los datos", () => {
-  it.todo("CP-Q-12: solo información del paciente");
   it.todo("CP-Q-13: qué sabe la app de las pruebas");
   it.todo("CP-Q-14: registro de accesos");
   it.todo("CP-Q-15: el sitio de pacientes no responde");
