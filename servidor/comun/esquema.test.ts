@@ -53,7 +53,7 @@ describe("CP-F-01 · dos builders y el mismo horario", () => {
         crearSesion(tx, inscrita, profesional.id, {
           inicia_en: LUNES_10,
           estado: "retenida",
-          retenida_hasta: minutosDespues(LUNES_10, -60),
+          retenida_hasta: new Date("2026-12-17T12:15:00Z"),
         }),
       );
     const resultados = await Promise.allSettled([
@@ -372,6 +372,41 @@ describe("dinero", () => {
     ).toBe(UNICO);
   });
 
+  it("un módulo pagado completo no admite además un pago por sesión", async () => {
+    const { profesional, inscripcion } = await sembrar(db);
+    const sesion = await crearSesion(db, inscripcion, profesional.id);
+    const completo = await crearPago(db, sesion, {
+      alcance: "completo",
+      sesion_id: null,
+      monto: 75000,
+    });
+    expect(await codigoDeError(crearPago(db, sesion))).toBe(UNICO);
+    await db.consultar("update pagos set estado = 'devuelto' where id = $1", [
+      completo.id,
+    ]);
+    await crearPago(db, sesion);
+  });
+
+  it("un pago y su liberación son de la misma inscripción que la sesión", async () => {
+    const { profesional, version, inscripcion } = await sembrar(db);
+    const sesion = await crearSesion(db, inscripcion, profesional.id);
+    const otra = await crearInscripcion(
+      db,
+      (await crearPersona(db)).id,
+      version.id,
+    );
+    const ajena = await crearSesion(db, otra, profesional.id, {
+      inicia_en: minutosDespues(LUNES_10, 120),
+    });
+    expect(
+      await codigoDeError(
+        crearPago(db, { ...sesion, inscripcion_id: otra.id }),
+      ),
+    ).toBe(LLAVE_FORANEA);
+    const pago = await crearPago(db, sesion);
+    expect(await codigoDeError(liberar(pago.id, ajena.id))).toBe(LLAVE_FORANEA);
+  });
+
   it("rechaza montos negativos y monedas fuera de BOB y ARS", async () => {
     const { profesional, inscripcion } = await sembrar(db);
     const sesion = await crearSesion(db, inscripcion, profesional.id);
@@ -427,6 +462,20 @@ describe("reglas de cuentas y casos", () => {
         crearProfesional(db, { correo: "admin@ejemplo.com" }),
       ),
     ).toBe(UNICO);
+  });
+
+  it("el builder de una sesión es el de su inscripción", async () => {
+    const { profesional, inscripcion } = await sembrar(db);
+    const otro = await crearPersona(db);
+    expect(
+      await codigoDeError(
+        crearSesion(
+          db,
+          { id: inscripcion.id, persona_id: otro.id },
+          profesional.id,
+        ),
+      ),
+    ).toBe(LLAVE_FORANEA);
   });
 
   it("solo un caso abierto por sesión", async () => {

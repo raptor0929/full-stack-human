@@ -153,12 +153,13 @@ create table inscripciones (
   estado text not null default 'en_curso'
     check (estado in ('en_curso', 'terminado', 'abandonado')),
   faltas integer not null default 0 check (faltas >= 0),
-  creada_en timestamptz not null
+  creada_en timestamptz not null,
+  unique (id, persona_id)
 );
 
 create table sesiones (
   id uuid primary key default gen_random_uuid(),
-  inscripcion_id uuid not null references inscripciones (id),
+  inscripcion_id uuid not null,
   numero integer not null check (numero > 0),
   profesional_id uuid not null references profesionales (id),
   persona_id uuid not null references personas (id),
@@ -175,6 +176,9 @@ create table sesiones (
   faltas integer not null default 0 check (faltas >= 0),
   reponer_hasta timestamptz,
   check (estado <> 'retenida' or retenida_hasta is not null),
+  unique (id, inscripcion_id),
+  -- El builder de la sesión es el de su inscripción.
+  foreign key (inscripcion_id, persona_id) references inscripciones (id, persona_id),
   -- Ni la profesional ni el builder tienen dos sesiones activas que se crucen,
   -- aunque duren distinto. Las que ya no ocupan la hora quedan fuera.
   constraint sesiones_profesional_sin_cruce exclude using gist (
@@ -212,7 +216,7 @@ create table pagos (
   -- Nulo cuando la persona borró su cuenta: el pago queda sin nombre.
   persona_id uuid references personas (id),
   inscripcion_id uuid not null references inscripciones (id),
-  sesion_id uuid references sesiones (id),
+  sesion_id uuid,
   alcance text not null check (alcance in ('sesion', 'completo')),
   moneda text not null check (moneda in ('BOB', 'ARS')),
   monto bigint not null check (monto >= 0),
@@ -226,6 +230,8 @@ create table pagos (
   error text,
   creado_en timestamptz not null,
   unique (id, moneda),
+  -- La sesión pagada es de la inscripción del pago.
+  foreign key (sesion_id, inscripcion_id) references sesiones (id, inscripcion_id),
   check ((alcance = 'sesion') = (sesion_id is not null))
 );
 -- Una sesión o un módulo no se cobran dos veces.
@@ -234,10 +240,38 @@ create unique index pagos_por_sesion on pagos (sesion_id)
 create unique index pagos_por_modulo on pagos (inscripcion_id)
   where alcance = 'completo' and estado <> 'devuelto';
 
+-- Un módulo pagado completo no admite pagos por sesión, ni al revés.
+-- Bloquea la inscripción para que dos pagos simultáneos no se crucen.
+create function pago_sin_doble_alcance()
+returns trigger
+language plpgsql
+as $$
+begin
+  if new.estado = 'devuelto' then
+    return new;
+  end if;
+  perform 1 from inscripciones where id = new.inscripcion_id for update;
+  if exists (
+    select 1 from pagos
+    where inscripcion_id = new.inscripcion_id
+      and id <> new.id
+      and alcance <> new.alcance
+      and estado <> 'devuelto'
+  ) then
+    raise exception 'La inscripción ya tiene un pago de otro alcance.'
+      using errcode = '23505';
+  end if;
+  return new;
+end;
+$$;
+create trigger sin_doble_alcance before insert or update of alcance, estado, inscripcion_id
+  on pagos for each row execute function pago_sin_doble_alcance();
+
 create table liberaciones (
   id uuid primary key default gen_random_uuid(),
   pago_id uuid not null,
   sesion_id uuid not null references sesiones (id),
+  -- La sesión liberada es de la inscripción del pago (disparador abajo).
   monto bigint not null check (monto >= 0),
   -- La misma moneda que su pago: nunca se mezclan.
   moneda text not null check (moneda in ('BOB', 'ARS')),
@@ -251,6 +285,24 @@ create table liberaciones (
   foreign key (pago_id, moneda) references pagos (id, moneda),
   unique (pago_id, sesion_id)
 );
+
+create function liberacion_de_su_pago()
+returns trigger
+language plpgsql
+as $$
+begin
+  if not exists (
+    select 1 from pagos p join sesiones s on s.inscripcion_id = p.inscripcion_id
+    where p.id = new.pago_id and s.id = new.sesion_id
+      and (p.sesion_id is null or p.sesion_id = new.sesion_id)
+  ) then
+    raise exception 'La sesión no corresponde a ese pago.' using errcode = '23503';
+  end if;
+  return new;
+end;
+$$;
+create trigger de_su_pago before insert or update of pago_id, sesion_id on liberaciones
+  for each row execute function liberacion_de_su_pago();
 
 -- Reportes ---------------------------------------------------------------
 
@@ -399,7 +451,9 @@ create table avisame (
 
 -- Nadie entra con la clave pública ---------------------------------------
 -- RLS activado y sin políticas en todas las tablas, y sin permisos para los
--- roles de Supabase que usa el navegador. Vale también para tablas futuras.
+-- roles de Supabase que usa el navegador. Los permisos por defecto también
+-- quedan cerrados para tablas futuras, pero el RLS no: cada migración que
+-- cree una tabla debe activarlo (la prueba del esquema lo comprueba).
 
 do $$
 declare
