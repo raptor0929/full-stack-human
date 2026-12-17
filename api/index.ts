@@ -1,6 +1,6 @@
 import {
   archivosSimulados,
-  correoSimulado,
+  correoApagado,
   pasarelaApagada,
   pasarelaSimulada,
 } from "../servidor/comun/conectores.ts";
@@ -16,7 +16,8 @@ const conectores = {
     process.env.PAGOS_SIMULADOS === "si"
       ? pasarelaSimulada()
       : pasarelaApagada(),
-  correo: correoSimulado(),
+  // Sin proveedor elegido, el correo queda apagado (P10).
+  correo: correoApagado(),
   archivos: archivosSimulados(),
 };
 

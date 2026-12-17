@@ -7,10 +7,10 @@ Hay un archivo por componente, con las mismas letras del doc. 01. La letra Q (si
 
 | Estado       | Qué significa                                                                                      | Casos |
 | ------------ | -------------------------------------------------------------------------------------------------- | ----- |
-| automático   | Lo comprueba un programa con `npm test`                                                            | 88    |
+| automático   | Lo comprueba un programa con `npm test`                                                            | 89    |
 | manual       | Lo prueba una persona siguiendo los pasos                                                          | 4     |
 | por escribir | Caso definido. Figura en `npm test` como pendiente (`it.todo`) y se escribe al empezar su pantalla | 56    |
-| bloqueado    | Aún no se puede probar: falta una función o una decisión                                           | 14    |
+| bloqueado    | Aún no se puede probar: falta una función o una decisión                                           | 13    |
 
 Las pruebas automáticas simulan Google y los pagos. Por eso CP-A-01 y CP-G-07 se prueban a mano antes de cada lanzamiento.
 
@@ -82,9 +82,9 @@ Es un sitio aparte, solo para psicólogas, con una base de datos exclusiva para 
 
 ## Otros casos
 
-| Sección                     | Automáticos | Manuales | Por escribir | Bloqueados       |
-| --------------------------- | ----------- | -------- | ------------ | ---------------- |
-| Fuera de los dos recorridos | CP-P-01 ⚠  | —        | —            | CP-L-01, CP-O-01 |
+| Sección                     | Automáticos         | Manuales | Por escribir | Bloqueados |
+| --------------------------- | ------------------- | -------- | ------------ | ---------- |
+| Fuera de los dos recorridos | CP-L-01, CP-P-01 ⚠ | —        | —            | CP-O-01    |
 
 ⚠ = en rojo: la prueba existe y la app todavía no la cumple.
 
