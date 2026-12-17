@@ -346,6 +346,33 @@ describe("confirmar", () => {
     expect(liberacion.intentos).toBe(3);
   });
 
+  it("con pago por sesión, un reporte en otra sesión no deja retenido el pago liberado", async () => {
+    const e = await escenario({ agendadas: 2 });
+    await e.iniciada(e.sesiones[0]);
+    await abrirCaso(e.db, e.sesiones[0].id);
+    await e.iniciada(e.sesiones[1]);
+    const respuesta = await e.confirmar(e.sesiones[1]);
+    expect(respuesta.cuerpo.liberacion).toBe("liberada");
+    expect((await e.pago(e.pagos[1].id)).estado).toBe("liberado");
+    expect((await e.pago(e.pagos[0].id)).estado).toBe("protegido");
+    expect((await e.liberaciones())[0].motivo).toBe("confirmada:2");
+  });
+
+  it("con el módulo completo, una disputa ya liberada no deja el pago en parcial", async () => {
+    const e = await escenario({ modalidad: "completo", agendadas: 2 });
+    await e.iniciada(e.sesiones[0]);
+    await e.confirmar(e.sesiones[0]);
+    await abrirCaso(e.db, e.sesiones[0].id);
+    await e.db.consultar("update inscripciones set faltas = 1 where id = $1", [
+      e.inscripcion.id,
+    ]);
+    await e.iniciada(e.sesiones[1]);
+    e.irA(mas(e.sesiones[1].inicia_en, 15 * MINUTO));
+    await e.falta(e.sesiones[1]);
+    expect(e.liberadas().map((o) => o.monto)).toEqual([15_000, 60_000]);
+    expect((await e.pago()).estado).toBe("liberado");
+  });
+
   it("una sesión con reporte abierto no se confirma ni se libera", async () => {
     const e = await escenario();
     await e.iniciada(e.sesiones[0]);
@@ -365,16 +392,16 @@ describe("confirmar", () => {
   it("confirmar y vencer a la vez libera una sola vez", async () => {
     const e = await escenario();
     await e.iniciada(e.sesiones[0]);
-    e.irA(mas(LUNES, 48 * HORA));
+    e.irA(mas(LUNES, 48 * HORA - SEGUNDO));
     await Promise.all([
       e.confirmar(e.sesiones[0]),
       e.correr("sesiones-sin-respuesta"),
       e.confirmar(e.sesiones[0]),
       e.correr("sesiones-sin-respuesta"),
     ]);
-    expect(["confirmada", "sin_respuesta"]).toContain(
-      (await e.leer(e.sesiones[0].id)).estado,
-    );
+    e.irA(mas(LUNES, 48 * HORA));
+    await e.correr("sesiones-sin-respuesta");
+    expect((await e.leer(e.sesiones[0].id)).estado).toBe("confirmada");
     expect(await e.liberaciones()).toHaveLength(1);
     expect(e.liberadas()).toHaveLength(1);
     expect((await e.pago()).estado).toBe("liberado");
@@ -405,6 +432,17 @@ describe("48 h sin respuesta", () => {
     expect(e.liberadas()).toHaveLength(1);
     expect((await e.pago()).estado).toBe("liberado");
     expect((await e.confirmar(e.sesiones[0])).estado).toBe(409);
+  });
+
+  it("CP-M-30: a las 48 h ya no se completa, aunque el trabajo no haya corrido", async () => {
+    const e = await escenario();
+    await e.iniciada(e.sesiones[0]);
+    e.irA(mas(LUNES, 48 * HORA));
+    expect((await e.confirmar(e.sesiones[0])).estado).toBe(409);
+    expect((await e.leer(e.sesiones[0].id)).estado).toBe("iniciada");
+    await e.correr("sesiones-sin-respuesta");
+    expect((await e.leer(e.sesiones[0].id)).estado).toBe("sin_respuesta");
+    expect(e.liberadas()).toHaveLength(1);
   });
 
   it("CP-J-09 · CP-G-11: la sesión en rojo cuenta y el módulo completo se libera por partes", async () => {
@@ -492,6 +530,22 @@ describe("faltas", () => {
     expect((await e.pago()).estado).toBe("protegido");
     expect(e.liberadas()).toEqual([]);
     expect((await e.inscrita()).faltas).toBe(1);
+  });
+
+  it("la falta se registra hasta antes de las 48 h, aunque el trabajo no haya corrido", async () => {
+    for (const [momento, estado] of [
+      [48 * HORA, 409],
+      [48 * HORA - SEGUNDO, 200],
+    ] as const) {
+      const e = await escenario();
+      await e.iniciada(e.sesiones[0]);
+      e.irA(mas(LUNES, momento));
+      const respuesta = await e.falta(e.sesiones[0]);
+      expect(respuesta.estado).toBe(estado);
+      if (estado === 409)
+        expect((await e.leer(e.sesiones[0].id)).estado).toBe("iniciada");
+      await e.entorno.cerrar();
+    }
   });
 
   it("después de 48 h sin respuesta ya no se registra la falta", async () => {

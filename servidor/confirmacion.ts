@@ -176,7 +176,10 @@ async function prepararLiberacion(
     [pago.id],
   );
   const yaLiberadas = previas.flatMap((l) => numerosDe(l.motivo));
-  const enDisputa = await sesionesEnDisputa(tx, sesion.inscripcion_id);
+  // Solo cuentan las disputas que retienen algo de este pago.
+  const enDisputa = (await sesionesEnDisputa(tx, sesion.inscripcion_id)).filter(
+    (n) => numeros.includes(n) && !yaLiberadas.includes(n),
+  );
   if (evento.tipo !== "abandono" && enDisputa.includes(sesion.numero))
     return [];
 
@@ -211,6 +214,7 @@ async function prepararLiberacion(
   }
 
   const ids: string[] = [];
+  let conflictos = 0;
   for (const [sesionId, grupo] of grupos) {
     const [fila] = await tx.consultar<{ id: string }>(
       `insert into liberaciones
@@ -229,10 +233,13 @@ async function prepararLiberacion(
       ],
     );
     // Ya había una para esa sesión: no se libera dos veces.
-    if (!fila)
-      throw conflicto("El pago de esta sesión ya se estaba liberando.");
-    ids.push(fila.id);
+    if (fila) ids.push(fila.id);
+    else conflictos++;
   }
+  // Si todo ya se estaba liberando, el pago no cambia.
+  if (ids.length === 0) return [];
+  if (conflictos > 0)
+    console.error("Liberación repetida omitida", { pagoId: pago.id });
 
   const estado =
     resultado.estado === "liberado" && enDisputa.length > 0
@@ -397,6 +404,11 @@ async function respuesta(db: Db, sesionId: string): Promise<EstadoDeSesion> {
 
 const despues = (fecha: Date, ms: number) => new Date(fecha.getTime() + ms);
 
+/** Pasaron 48 h desde que la profesional la inició. */
+const vencioRespuesta = (sesion: Sesion, ahora: Date) =>
+  sesion.iniciada_en !== null &&
+  ahora >= despues(sesion.iniciada_en, PLAZOS.respuestaHoras * HORA_MS);
+
 // ---------- Casos de uso ----------
 
 /** La profesional marca el inicio, de 5 minutos antes a 5 minutos después. */
@@ -484,6 +496,10 @@ export async function confirmar(
           ? "Podrás confirmar cuando tu profesional inicie la sesión."
           : "Esta sesión ya no se puede confirmar.",
       );
+    if (vencioRespuesta(sesion, ahora))
+      throw conflicto(
+        "Pasaron 48 horas desde el inicio: la sesión ya se dio por realizada.",
+      );
     if (await tieneCasoAbierto(tx, sesion.id))
       throw conflicto(
         "Esta sesión tiene un reporte abierto: no se puede confirmar hasta que el equipo lo resuelva.",
@@ -540,13 +556,18 @@ export async function registrarFalta(
       throw noValido(
         "Puedes registrar la falta desde 15 minutos después de la hora.",
       );
+    if (vencioRespuesta(sesion, ahora))
+      throw conflicto(
+        "Pasaron 48 horas desde el inicio: ya no se puede registrar la falta.",
+      );
     if (await tieneCasoAbierto(tx, sesion.id))
       throw conflicto("Esta sesión tiene un reporte abierto.");
+    // Siempre el mismo orden de bloqueo: pago y después inscripción.
+    const pago = await pagoDe(tx, sesion);
     const inscripcion = await inscripcionDe(tx, sesion.inscripcion_id);
     // Las reglas de faltas no conocen un módulo abandonado.
     if (inscripcion.estado !== "en_curso")
       throw conflicto("Este módulo ya no está en curso.");
-    const pago = await pagoDe(tx, sesion);
     const modalidad: Modalidad =
       inscripcion.modalidad ?? pago?.alcance ?? "sesion";
     const faltaSesion = sesion.faltas + 1;
