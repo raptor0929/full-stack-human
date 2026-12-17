@@ -140,6 +140,11 @@ describe("base de pacientes", () => {
       await expect(
         db.consultar("delete from notas where id = $1", [semillas.notaId]),
       ).rejects.toMatchObject({ code: "55000" });
+      for (const sql of ["truncate versiones_nota", "truncate notas cascade"]) {
+        await expect(db.consultar(sql), sql).rejects.toMatchObject({
+          code: "55000",
+        });
+      }
     });
 
     it("corregir una nota agrega una versión y conserva la anterior", async () => {

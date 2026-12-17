@@ -141,6 +141,21 @@ create trigger notas_no_cambian
   before update or delete on notas
   for each row execute function notas_no_cambian();
 
+-- `truncate` no pasa por los triggers de cada fila: se prohíbe aparte.
+create function notas_no_se_vacian() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  raise exception 'Las notas solo se borran con la carpeta completa.'
+    using errcode = 'object_not_in_prerequisite_state';
+end $$;
+
+create trigger notas_no_se_vacian
+  before truncate on notas
+  for each statement execute function notas_no_se_vacian();
+create trigger versiones_nota_no_se_vacian
+  before truncate on versiones_nota
+  for each statement execute function notas_no_se_vacian();
+
 -- Borra todo lo de un builder: check, pruebas, enlaces, notas y asignaciones.
 create function borrar_carpeta(p_codigo uuid) returns void
 language plpgsql set search_path = public as $$
