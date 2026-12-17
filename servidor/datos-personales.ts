@@ -27,6 +27,14 @@ async function personaVigente(db: Db, id: string, bloquear = false) {
   return persona;
 }
 
+/** Las cuentas de las profesionales de la persona `$1`. */
+const PROFESIONALES_DE = `
+  select pr.persona_id from profesionales pr
+  join modulos m on m.profesional_id = pr.id
+  join versiones_modulo v on v.modulo_id = m.id
+  join inscripciones i on i.version_id = v.id
+  where i.persona_id = $1`;
+
 // ---------- editar ----------
 
 /** Cambia nombre, profesión y edad. Antes debe haber hecho el primer acceso. */
@@ -37,14 +45,25 @@ export async function editarPerfil(
   const { db, identidad, reloj } = contexto;
   const perfil = leerPerfil(cuerpo);
   await db.transaccion(async (tx) => {
-    const filas = await tx.consultar(
-      `update personas set nombre = $2, profesion = $3, edad = $4
+    const [antes] = await tx.consultar<{ nombre: string | null }>(
+      `select nombre from personas
        where id = $1 and borrada_en is null and terminos_en is not null
-       returning id`,
+       for update`,
+      [identidad.id],
+    );
+    if (!antes) throw conflicto("Completa primero tus datos de ingreso.");
+    await tx.consultar(
+      "update personas set nombre = $2, profesion = $3, edad = $4 where id = $1",
       [identidad.id, perfil.nombre, perfil.profesion, perfil.edad],
     );
-    if (filas.length === 0) {
-      throw conflicto("Completa primero tus datos de ingreso.");
+    // Su nombre en los avisos de su profesional sigue al nombre vigente:
+    // así ninguno queda con un nombre viejo que no se pueda borrar.
+    if (antes.nombre && antes.nombre !== perfil.nombre) {
+      await tx.consultar(
+        `update avisos set datos = jsonb_set(datos, '{builder}', to_jsonb($3::text))
+         where datos->>'builder' = $2 and persona_id in (${PROFESIONALES_DE})`,
+        [identidad.id, antes.nombre, perfil.nombre],
+      );
     }
     await registrarCambio(tx, {
       quien: identidad.id,
@@ -203,7 +222,7 @@ async function pendientes(tx: Db, id: string): Promise<Pendiente[]> {
 }
 
 const NO_SE_PUEDE_BORRAR =
-  "Aún no podemos borrar tu cuenta: tienes sesiones pagadas, pagos protegidos o un reporte sin resolver. Cuando terminen, inténtalo otra vez.";
+  "Aún no podemos borrar tu cuenta: tienes sesiones reservadas, pagos protegidos o un reporte sin resolver. Cuando terminen, inténtalo otra vez.";
 
 /**
  * Borra la cuenta (P7). Lo que debe quedar (agenda, pagos y certificados
@@ -266,21 +285,20 @@ export async function borrarCuenta(
        where sesion_id in (select id from sesiones where persona_id = $1)`,
       [anonima],
     );
-    // Su nombre en los avisos de su profesional.
-    if (persona.nombre) {
-      await tx.consultar(
-        `update avisos set datos = jsonb_set(datos, '{builder}', '"Cuenta borrada"')
-         where tipo = 'nueva_reserva' and datos->>'builder' = $1
-           and persona_id in (
-             select pr.persona_id from profesionales pr
-             join modulos m on m.profesional_id = pr.id
-             join versiones_modulo v on v.modulo_id = m.id
-             join inscripciones i on i.version_id = v.id
-             where i.persona_id = $2
-           )`,
-        [persona.nombre, anonima],
-      );
-    }
+    // Su nombre en los avisos de su profesional. Se reconocen por la
+    // inscripción (`datos.inscripcionId`, que deben llevar) y, si un aviso no
+    // la trae, por el nombre actual.
+    await tx.consultar(
+      `update avisos set datos = jsonb_set(datos, '{builder}', '"Cuenta borrada"')
+       where datos ? 'builder'
+         and (
+           datos->>'inscripcionId' in (
+             select id::text from inscripciones where persona_id = $1
+           )
+           or (datos->>'builder' = $2 and persona_id in (${PROFESIONALES_DE}))
+         )`,
+      [anonima, persona.nombre],
+    );
     // Avisos, preferencias, estado de pruebas y «avísame» se van con la cuenta.
     await tx.consultar("delete from personas where id = $1", [persona.id]);
 

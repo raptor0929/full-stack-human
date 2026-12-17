@@ -104,8 +104,8 @@ Es un sitio aparte, solo para psicólogas, con una base de datos exclusiva para 
 | CP-H-14 | La app no registra faltas ni deja reprogramar después de la hora                                                                                             |
 | CP-H-15 | La app no distingue una sesión perdida de una realizada: si se libera el pago, la cuenta como avance. Liberarlo sin la firma del alumno necesita un servidor |
 | CP-I-02 | El reporte ya ofrece «Reprogramar sin pagar de nuevo»; falta que la sesión y la agenda dejen reprogramar después de la hora                                  |
-| CP-K-01 | La función no existe. Falta definir el registro y qué pasa al borrar con sesiones pagadas                                                                    |
-| CP-K-05 | El perfil solo pide el nombre                                                                                                                                |
+| CP-K-01 | Falta la pantalla. El servidor ya copia, borra según P7 y deja registro                                                                                      |
+| CP-K-05 | Falta la pantalla: el perfil solo pide el nombre. El servidor ya lo guarda                                                                                   |
 | CP-P-01 | Módulos, detalle, sesión y perfil todavía usan esas palabras                                                                                                 |
 
 En el código llevan `it.fails`: la suite sigue en verde mientras la app no los cumpla. Cuando se programe, la prueba avisará; entonces se cambia `it.fails` por `it` y se actualiza el caso.

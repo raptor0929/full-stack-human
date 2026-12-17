@@ -165,6 +165,21 @@ describe("CP-K-05 · profesión y edad", () => {
 
   it("después de borrar, el correo y el nombre no aparecen en ninguna tabla", async () => {
     await historiaTerminada();
+    // Un aviso con el nombre que tenía antes de cambiarlo.
+    await db.consultar(
+      `insert into avisos (persona_id, tipo, datos, clave, creado_en, programado_para)
+       values ($1, 'nueva_reserva', $2::jsonb, 'aviso-3', $3, $3)`,
+      [
+        datos.profesional.persona_id,
+        JSON.stringify({
+          builder: NOMBRE,
+          inscripcionId: datos.inscripcion.id,
+          modulo: "Módulo de ejemplo",
+        }),
+        new Date(AHORA),
+      ],
+    );
+    await builder.pedir("PUT", "/api/yo", { nombre: "Nombre Nuevo Otro" });
     expect((await builder.pedir("POST", "/api/yo/borrar")).estado).toBe(204);
 
     const columnas = await db.consultar<{ tabla: string; columna: string }>(
@@ -176,7 +191,12 @@ describe("CP-K-05 · profesión y edad", () => {
     expect(columnas.length).toBeGreaterThan(20);
     const encontradas: string[] = [];
     for (const { tabla, columna } of columnas) {
-      for (const buscado of [CORREO, NOMBRE, "Diseñadora"]) {
+      for (const buscado of [
+        CORREO,
+        NOMBRE,
+        "Nombre Nuevo Otro",
+        "Diseñadora",
+      ]) {
         const [{ cuantas }] = await db.consultar<{ cuantas: number }>(
           `select count(*) as cuantas from "${tabla}"
            where strpos(lower("${columna}"::text), lower($1)) > 0`,
