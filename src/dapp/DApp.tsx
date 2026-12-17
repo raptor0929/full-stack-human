@@ -175,6 +175,8 @@ function Cuerpo({ datos }: { datos: Datos }) {
       <div className="fa-app">
         <NameStep
           initial={cuenta.nombreSugerido}
+          profesionInicial={datos.perfil.sobreTi.profesion}
+          edadInicial={datos.perfil.sobreTi.edad}
           onSave={async (primerAcceso) => {
             await cuenta.completarPrimerAcceso(primerAcceso);
             navigate({ name: check.resultado ? "inicio" : "check" });

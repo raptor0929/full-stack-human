@@ -59,15 +59,24 @@ export function reservasDe(cuenta: string, sesiones: SesionApi[]): Booking[] {
   }));
 }
 
-export function useSesionesServidor(reservas: Booking[]): DatosSesiones {
-  const [estado, setEstado] = useState<ConfirmState>(OCIOSO);
+export function useSesionesServidor(
+  reservas: Booking[],
+  cuenta = "",
+): DatosSesiones {
+  // El error queda marcado con la cuenta: al salir o cambiar, no se ve.
+  const [guardado, setGuardado] = useState<{
+    cuenta: string;
+    valor: ConfirmState;
+  }>({ cuenta, valor: OCIOSO });
+  const estado = guardado.cuenta === cuenta ? guardado.valor : OCIOSO;
+  const fijar = (valor: ConfirmState) => setGuardado({ cuenta, valor });
   return {
     reservas,
     buscar: (id) => reservas.find((reserva) => reserva.id === id) ?? null,
     estado,
-    limpiar: () => setEstado(OCIOSO),
+    limpiar: () => fijar(OCIOSO),
     async confirmar() {
-      setEstado({ step: "idle", error: PRONTO });
+      fijar({ step: "idle", error: PRONTO });
       return false;
     },
   };
