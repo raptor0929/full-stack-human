@@ -624,7 +624,9 @@ export function ConfirmSession({
   const tz = booking.timezone;
   const marked = markedAt(booking);
   const autoRelease = autoReleaseAt(booking);
-  const confirmable = canConfirm(booking);
+  // Con un reporte abierto el botón explica que no se puede confirmar.
+  const confirmable =
+    canConfirm(booking) || (booking.status === "disputed" && marked !== null);
   const stepLabel =
     state.step === "approve"
       ? "Registrando tu confirmación…"

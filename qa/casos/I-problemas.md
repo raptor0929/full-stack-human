@@ -5,7 +5,7 @@ Qué significa cada estado: [README](README.md).
 ## CP-I-01 · Abrir una disputa
 
 - Estado: automático
-- Resultado hoy: pasa, con cobertura parcial. El pago se congela; falta el panel del equipo (N)
+- Resultado hoy: pasa, con cobertura parcial. El reporte con motivo congela el pago y abre el caso; falta el panel del equipo (N)
 - Prueba: `flujo/problemas.test.tsx`
 - Prioridad: alta
 - Sección del recorrido: 8. El builder confirma y se libera el pago

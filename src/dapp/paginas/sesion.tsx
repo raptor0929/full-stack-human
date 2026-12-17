@@ -19,8 +19,11 @@ export default function PaginaSesion({
 
   // Las direcciones de confirmar y de «liberada» solo valen en su estado: si no,
   // se muestra el ticket, que dice en qué está la sesión.
+  // Con un reporte abierto también se ve, para explicar por qué no se confirma.
   const confirmable =
-    (reserva.status === "funded" || reserva.status === "approved") &&
+    (reserva.status === "funded" ||
+      reserva.status === "approved" ||
+      reserva.status === "disputed") &&
     !isAbsence(reserva);
   const liberada = reserva.status === "released" && !isAbsence(reserva);
 
