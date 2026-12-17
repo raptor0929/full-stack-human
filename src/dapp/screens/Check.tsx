@@ -53,8 +53,8 @@ export function CheckIntro({
             emocional y la adaptación.
           </p>
           <p className="fa-mt-14">
-            Responde según lo que te pasa normalmente. Tus respuestas se
-            guardan mientras avanzas.
+            Responde según lo que te pasa normalmente. Tus respuestas se guardan
+            mientras avanzas.
           </p>
           <div className="fa-mt-24">
             <Alert tone="info" icon={<Info size={20} />}>
