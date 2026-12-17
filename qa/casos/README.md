@@ -108,7 +108,7 @@ Es un sitio aparte, solo para psicólogas, con una base de datos exclusiva para 
 | CP-H-14 | La app no registra faltas ni deja reprogramar después de la hora                                                                                             |
 | CP-H-15 | La app no distingue una sesión perdida de una realizada: si se libera el pago, la cuenta como avance. Liberarlo sin la firma del alumno necesita un servidor |
 | CP-I-02 | La app no deja reprogramar después de la hora                                                                                                                |
-| CP-P-01 | Panel, módulos, detalle, sesión y perfil todavía usan esas palabras                                                                                          |
+| CP-P-01 | Panel, módulos, detalle y sesión todavía usan esas palabras                                                                                                  |
 
 En el código llevan `it.fails`: la suite sigue en verde mientras la app no los cumpla. Cuando se programe, la prueba avisará; entonces se cambia `it.fails` por `it` y se actualiza el caso.
 
