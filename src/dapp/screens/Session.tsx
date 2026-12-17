@@ -27,6 +27,7 @@ import {
   STELLAR_EXPERT,
 } from "../config";
 import { formatDay, formatShort, formatTime, offsetLabel } from "../scheduling";
+import { formatear } from "../../dominio/pagos";
 import { formatAmount } from "../stellar";
 import {
   Alert,
@@ -49,30 +50,65 @@ export interface ConfirmState {
   error: string | null;
 }
 
+function textoMonto(booking: Booking) {
+  if (booking.moneda === "BOB" || booking.moneda === "ARS") {
+    return formatear({
+      centavos: Math.round(booking.amount * 100),
+      moneda: booking.moneda,
+    });
+  }
+  return `${formatAmount(booking.amount)} USDC`;
+}
+
 function EscrowStatus({ booking }: { booking: Booking }) {
-  const amount = `${formatAmount(booking.amount)} USDC`;
-  const copy: Record<Booking["status"], { title: string; body: string }> = {
-    created: {
-      title: "Escrow creado · falta el depósito",
-      body: "El contrato existe, pero todavía no recibió tu pago.",
-    },
-    funded: {
-      title: `${amount} retenidos en escrow`,
-      body: "Se liberan cuando tu psicóloga confirme al inicio de la sesión y tú confirmes al terminar.",
-    },
-    approved: {
-      title: "Sesión confirmada · falta liberar",
-      body: "Registramos tu confirmación. Falta la firma que libera el pago.",
-    },
-    released: {
-      title: `${amount} liberados`,
-      body: "Ambas partes confirmaron la sesión y el escrow liberó el pago.",
-    },
-    disputed: {
-      title: "Sesión en disputa",
-      body: "El pago sigue retenido mientras el equipo FSH revisa lo que pasó.",
-    },
-  };
+  const amount = textoMonto(booking);
+  const conMoneda = booking.moneda === "BOB" || booking.moneda === "ARS";
+  const copy: Record<Booking["status"], { title: string; body: string }> =
+    conMoneda
+      ? {
+          created: {
+            title: "Falta terminar el pago",
+            body: "El horario sigue guardado. Continúa el mismo pago.",
+          },
+          funded: {
+            title: `${amount} protegidos`,
+            body: "Tu pago quedó retenido. Se libera a tu profesional cuando confirmes la sesión.",
+          },
+          approved: {
+            title: "Sesión confirmada · falta liberar",
+            body: "Registramos tu confirmación. Falta liberar el pago.",
+          },
+          released: {
+            title: `${amount} liberados`,
+            body: "Confirmaste la sesión y el pago se liberó a tu profesional.",
+          },
+          disputed: {
+            title: "Sesión en revisión",
+            body: "El pago sigue protegido mientras el equipo lo revisa.",
+          },
+        }
+      : {
+          created: {
+            title: "Escrow creado · falta el depósito",
+            body: "El contrato existe, pero todavía no recibió tu pago.",
+          },
+          funded: {
+            title: `${amount} retenidos en escrow`,
+            body: "Se liberan cuando tu psicóloga confirme al inicio de la sesión y tú confirmes al terminar.",
+          },
+          approved: {
+            title: "Sesión confirmada · falta liberar",
+            body: "Registramos tu confirmación. Falta la firma que libera el pago.",
+          },
+          released: {
+            title: `${amount} liberados`,
+            body: "Ambas partes confirmaron la sesión y el escrow liberó el pago.",
+          },
+          disputed: {
+            title: "Sesión en disputa",
+            body: "El pago sigue retenido mientras el equipo FSH revisa lo que pasó.",
+          },
+        };
   const tone =
     booking.status === "released"
       ? "fa-mint"
@@ -94,9 +130,11 @@ function EscrowStatus({ booking }: { booking: Booking }) {
           <p className="fa-sm fa-muted fa-mt-4">{copy[booking.status].body}</p>
         </div>
       </div>
-      <ExplorerLink href={`${STELLAR_EXPERT}/contract/${booking.contractId}`}>
-        Ver escrow en el explorador
-      </ExplorerLink>
+      {booking.moneda === "BOB" || booking.moneda === "ARS" ? null : (
+        <ExplorerLink href={`${STELLAR_EXPERT}/contract/${booking.contractId}`}>
+          Ver escrow en el explorador
+        </ExplorerLink>
+      )}
     </div>
   );
 }
@@ -495,7 +533,7 @@ export function Released({
             <Kv k="Estado">
               <span className="fa-mint">Liberado</span>
             </Kv>
-            <Kv k="Monto">{formatAmount(booking.amount)} USDC</Kv>
+            <Kv k="Monto">{textoMonto(booking)}</Kv>
             {hash && (
               <Kv k="Transacción">
                 <Hash value={hash} />
