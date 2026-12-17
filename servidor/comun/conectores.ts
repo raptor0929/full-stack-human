@@ -44,6 +44,11 @@ export interface Mensaje {
 
 export interface Correo {
   enviar(mensaje: Mensaje): Promise<void>;
+  /**
+   * `true` si no hay proveedor de correo (P10): no se llama a `enviar` y el
+   * aviso queda solo en la app.
+   */
+  readonly sinProveedor?: boolean;
 }
 
 export interface Archivo {
@@ -182,6 +187,16 @@ export function correoSimulado(): CorreoSimulado {
   };
 }
 
+/** Sin proveedor de correo: nada sale. `enviar` falla si alguien lo llama. */
+export function correoApagado(): Correo {
+  return {
+    sinProveedor: true,
+    async enviar() {
+      throw new Error("No hay proveedor de correo configurado.");
+    },
+  };
+}
+
 export interface ArchivosSimulados extends Archivos {
   readonly guardados: ReadonlyMap<string, Archivo>;
 }
@@ -198,4 +213,23 @@ export function archivosSimulados(): ArchivosSimulados {
       return `https://archivos.ejemplo.com/${ruta}`;
     },
   };
+}
+
+/** El almacenamiento simulado no está: no hay que decir que la foto se guardó. */
+export class ArchivosNoDisponibles extends Error {
+  constructor() {
+    super("No hay almacenamiento de archivos configurado.");
+    this.name = "ArchivosNoDisponibles";
+  }
+}
+
+/**
+ * Para un sitio publicado sin archivos configurados. Guardar y pedir el enlace
+ * fallan: la foto se pierde al reiniciar si solo estaba en memoria.
+ */
+export function archivosApagados(): Archivos {
+  const rechazar = async (): Promise<never> => {
+    throw new ArchivosNoDisponibles();
+  };
+  return { guardar: rechazar, enlace: rechazar };
 }
