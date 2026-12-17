@@ -6,6 +6,8 @@ import { SignJWT, errors, importPKCS8, importSPKI, jwtVerify, type CryptoKey } f
 import { esUuid } from "./contrato.ts";
 
 export const DURACION_PASE_MS = 10 * 60_000;
+/** Diferencia de reloj que se tolera entre la app, que emite, y pacientes, que comprueba. */
+export const TOLERANCIA_RELOJ_MS = 30_000;
 export const USOS_DE_PASE = ["check"] as const;
 export type UsoDePase = (typeof USOS_DE_PASE)[number];
 
@@ -93,7 +95,7 @@ export async function comprobarPase(
       const ahora = esperado.ahora / 1000;
       const { iat = Infinity, exp = 0, sub } = payload;
       // Un pase no puede durar más de lo debido ni venir del futuro.
-      if (iat > ahora || exp - iat > DURACION_PASE_MS / 1000 || !esUuid(sub)) {
+      if (iat > ahora + TOLERANCIA_RELOJ_MS / 1000 || exp - iat > DURACION_PASE_MS / 1000 || !esUuid(sub)) {
         return { ok: false, motivo: "no_valido" };
       }
       if (payload.uso !== esperado.uso) return { ok: false, motivo: "otro_uso" };

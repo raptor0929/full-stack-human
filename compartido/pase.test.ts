@@ -44,6 +44,18 @@ describe("pase del navegador al sitio de pacientes", () => {
     ).toBe(false);
   });
 
+  it("tolera unos segundos de diferencia entre los relojes de los dos sitios", async () => {
+    const publicas = await clavesPublicasDePase(entornoPacientes);
+    for (const adelanto of [100, 1000, 2000, 30_000]) {
+      const pase = await emitirPase(
+        { codigo, uso: "check" },
+        await clavePrivadaDePase(entornoApp),
+        ahora + 900 + adelanto,
+      );
+      expect(await comprobarPase(pase, publicas, { uso: "check", ahora: ahora + 900 })).toEqual({ ok: true, codigo });
+    }
+  });
+
   it("emitido en el futuro, se rechaza", async () => {
     const pase = await emitirPase({ codigo, uso: "check" }, await clavePrivadaDePase(entornoApp), ahora + 60_000);
     const publicas = await clavesPublicasDePase(entornoPacientes);
