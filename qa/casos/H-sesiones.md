@@ -172,8 +172,8 @@ Qué significa cada estado: [README](README.md).
 ## CP-H-13 · Sesión que la psicóloga no inició
 
 - Estado: automático
-- Resultado hoy: pasa
-- Prueba: `flujo/sesion.test.tsx` y `paginas/sesion.test.tsx`
+- Resultado hoy: pasa. El ticket dice «Sesión no realizada» y no se puede completar; elegir otra fecha no cobra ni suma falta
+- Prueba: `flujo/sesion.test.tsx`, `paginas/sesion.test.tsx`, `paginas/agendar.test.tsx`
 - Prioridad: alta
 - Sección del recorrido: 6. Ingresar a la sesión
 - Relacionado: CP-M-27, CP-I-02, RN-04
@@ -187,7 +187,7 @@ Qué significa cada estado: [README](README.md).
 
 - Estado: automático
 - Resultado hoy: pasa
-- Prueba: `flujo/sesion.test.tsx` y `paginas/sesion.test.tsx`
+- Prueba: `flujo/sesion.test.tsx`, `paginas/sesion.test.tsx`, `paginas/agendar.test.tsx`
 - Prioridad: alta
 - Sección del recorrido: 8. El builder confirma y se libera el pago
 - Relacionado: CP-M-28, CP-F-03. Reemplaza la propuesta RN-03
