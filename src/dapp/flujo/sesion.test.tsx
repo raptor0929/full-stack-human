@@ -78,7 +78,7 @@ describe("6 · Ingresar a la sesión", () => {
     expect(next).toHaveTextContent("19:00 · Google Meet con Shirley Ali");
   });
 
-  it.fails(
+  it(
     "CP-H-13: si la psicóloga no la inició, dice «Sesión no realizada»",
     () => {
       vi.setSystemTime(new Date("2026-10-06T23:05:01.000Z")); // 5 min y 1 s
@@ -93,7 +93,7 @@ describe("6 · Ingresar a la sesión", () => {
 describe("7 · La psicóloga marca la sesión al inicio", () => {
   beforeEach(seedAccount);
 
-  it.fails.each(ALL_SESSIONS)(
+  it.each(ALL_SESSIONS)(
     "CP-H-06: en la sesión %i el alumno ve a qué hora la marcó ella",
     (number) => {
       vi.setSystemTime(SESSION_STARTED);
@@ -106,7 +106,7 @@ describe("7 · La psicóloga marca la sesión al inicio", () => {
     },
   );
 
-  it.fails("CP-H-06: si no la marcó, la app no dice que confirmó", () => {
+  it("CP-H-06: si no la marcó, la app no dice que confirmó", () => {
     vi.setSystemTime(SESSION_ENDED);
     saveBooking(session(1));
     openApp("#/sesion/CSESION1/confirmar");
@@ -120,7 +120,7 @@ describe("8 · Confirmar la sesión y liberar el pago", () => {
     vi.setSystemTime(SESSION_ENDED);
   });
 
-  it.fails.each(ALL_SESSIONS)(
+  it.each(ALL_SESSIONS)(
     "CP-H-12: sin la marca de la psicóloga no se puede confirmar la sesión %i",
     async (number) => {
       seedReleased(number - 1);
@@ -175,7 +175,7 @@ describe("8 · Confirmar la sesión y liberar el pago", () => {
     expect(mock.escrow.release).toHaveBeenCalledTimes(2);
   });
 
-  it.fails("CP-H-02: avisa que el pago se libera solo a las 48 h", () => {
+  it("CP-H-02: avisa que el pago se libera solo a las 48 h", () => {
     vi.setSystemTime(SESSION_ENDED);
     saveBooking(session(1, "funded", MARKED));
     openApp("#/sesion/CSESION1/confirmar");
@@ -186,7 +186,7 @@ describe("8 · Confirmar la sesión y liberar el pago", () => {
     expect(document.body).toHaveTextContent(/8 oct.*19:02/);
   });
 
-  it.fails("CP-H-09: una sesión sin pagar no se puede confirmar", async () => {
+  it("CP-H-09: una sesión sin pagar no se puede confirmar", async () => {
     saveBooking(session(1, "created"));
     const user = openApp("#/sesion/CSESION1/confirmar");
     const confirm = screen.queryByRole("button", { name: /^Confirmar que/ });
@@ -194,7 +194,7 @@ describe("8 · Confirmar la sesión y liberar el pago", () => {
     expect(mock.escrow.release).not.toHaveBeenCalled();
   });
 
-  it.fails("CP-H-10: no dice «Liberado» si el pago sigue retenido", () => {
+  it("CP-H-10: no dice «Liberado» si el pago sigue retenido", () => {
     saveBooking(session(1));
     openApp("#/sesion/CSESION1/liberada");
     expect(screen.queryByText("Liberado")).toBeNull();
@@ -209,7 +209,7 @@ describe("8 · Confirmar la sesión y liberar el pago", () => {
     const IN_TIME = new Date("2026-10-08T23:19:00.000Z"); // 47 h 59 min
     const TOO_LATE = new Date("2026-10-08T23:21:00.000Z"); // 48 h 1 min
 
-    it.fails(
+    it(
       "CP-H-14: la primera vez reprograma sin pagar, dentro de 48 h",
       async () => {
         vi.setSystemTime(IN_TIME);
@@ -218,7 +218,7 @@ describe("8 · Confirmar la sesión y liberar el pago", () => {
       },
     );
 
-    it.fails.each([
+    it.each([
       ["no la reemplazó en 48 h", ABSENT, TOO_LATE],
       ["faltó por segunda vez", { ...ABSENT, absences: 2 }, IN_TIME],
     ])(

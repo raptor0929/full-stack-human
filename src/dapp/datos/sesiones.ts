@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import {
   advanceBooking,
   type Booking,
+  canConfirm,
   loadBookings,
   saveBooking,
 } from "../bookings";
@@ -17,8 +18,16 @@ export interface DatosSesiones {
   /** Firma en curso sobre una sesión: pagarla, confirmarla o reportarla. */
   estado: ConfirmState;
   limpiar(): void;
-  /** Devuelve true si el pago quedó liberado. */
+  /**
+   * Devuelve true si el pago quedó liberado. No hace nada si la profesional no
+   * la inició o si no está pagada. Si ya estaba confirmada, solo libera.
+   */
   confirmar(reserva: Booking): Promise<boolean>;
+  /**
+   * Solo en modo de prueba, sin servidor ni panel de la profesional: marca la
+   * sesión como iniciada ahora. La versión del servidor no la tiene.
+   */
+  simularInicio?: (reserva: Booking) => Promise<void>;
 }
 
 export function useSesionesLocal(base: BaseLocal): DatosSesiones {
@@ -30,8 +39,15 @@ export function useSesionesLocal(base: BaseLocal): DatosSesiones {
     buscar: (id) => reservas.find((reserva) => reserva.id === id) ?? null,
     estado: base.operacion,
     limpiar: () => setOperacion({ step: "idle", error: null }),
+    async simularInicio(reserva) {
+      if (reserva.status !== "funded" || reserva.psychologistMarkedAt) return;
+      guardarReserva({
+        ...reserva,
+        psychologistMarkedAt: new Date().toISOString(),
+      });
+    },
     async confirmar(reserva) {
-      if (!firmante) return false;
+      if (!firmante || !canConfirm(reserva)) return false;
       let actual = reserva;
       try {
         if (actual.status === "funded") {

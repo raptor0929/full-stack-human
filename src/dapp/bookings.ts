@@ -1,6 +1,5 @@
 import { findModule } from "./catalog";
 import {
-  DEMO_MODE,
   MEET_OPENS_MINUTES,
   RESCHEDULE_NOTICE_HOURS,
   SESSION_MINUTES,
@@ -33,6 +32,14 @@ export interface Booking {
   status: BookingStatus;
   txHashes: Partial<Record<TxKey, string>>;
   createdAt: string;
+  /** Cuándo la profesional la marcó como iniciada. */
+  psychologistMarkedAt?: string;
+  /** Cuándo la profesional registró que el builder no se presentó. */
+  studentAbsentAt?: string;
+  /** Faltas que cuentan para esta sesión, incluida la última. */
+  absences?: number;
+  /** Se liberó sola: pasaron 48 h desde la marca sin respuesta del builder. */
+  autoReleasedAt?: string;
 }
 
 const STORAGE_KEY = "fsh-hub:bookings:v2";
@@ -128,7 +135,10 @@ export function moduleProgress(
   const sessions = bookings
     .filter((booking) => booking.moduleId === moduleId)
     .sort((a, b) => a.sessionNumber - b.sessionNumber);
-  const releasedSessions = sessions.filter((b) => b.status === "released");
+  // Una sesión perdida se paga a la profesional, pero no cuenta como avance.
+  const releasedSessions = sessions.filter(
+    (b) => b.status === "released" && !isAbsence(b),
+  );
   const released = releasedSessions.length;
   const total = findModule(moduleId)?.sessions ?? SESSIONS_PER_MODULE;
   const active =
@@ -164,6 +174,8 @@ export function sessionHasPassed(booking: Booking, now = new Date()) {
 
 export function canReschedule(booking: Booking, now = new Date()) {
   if (booking.status !== "funded") return false;
+  if (isAbsence(booking)) return canMakeUp(booking, now);
+  if (notStarted(booking, now)) return true;
   const hours = (sessionStart(booking).getTime() - now.getTime()) / 3_600_000;
   return hours >= RESCHEDULE_NOTICE_HOURS;
 }
@@ -181,11 +193,72 @@ export function meetIsOpen(booking: Booking, now = new Date()) {
   );
 }
 
-/** La persona confirma al terminar; en testnet puede hacerlo antes (demo). */
-export function canConfirm(booking: Booking, now = new Date()) {
+/** Solo después de que la profesional la inicia, y con el pago protegido. */
+export function canConfirm(booking: Booking) {
   if (booking.status !== "funded" && booking.status !== "approved")
     return false;
-  return DEMO_MODE || sessionHasPassed(booking, now);
+  return Boolean(booking.psychologistMarkedAt) && !isAbsence(booking);
+}
+
+/** Minutos que tiene la profesional para iniciarla. */
+export const START_GRACE_MINUTES = 5;
+/** Horas para reponer una falta, desde que se registró. */
+export const MAKE_UP_HOURS = 48;
+/** Horas sin respuesta del builder tras la marca, antes de liberarse sola. */
+export const AUTO_RELEASE_HOURS = 48;
+
+const addHours = (iso: string, hours: number) =>
+  new Date(Date.parse(iso) + hours * 3_600_000);
+
+export function startDeadline(booking: Booking) {
+  return new Date(
+    sessionStart(booking).getTime() + START_GRACE_MINUTES * 60_000,
+  );
+}
+
+/** Pagada y sin la marca de la profesional después de su plazo. */
+export function notStarted(booking: Booking, now = new Date()) {
+  return (
+    booking.status === "funded" &&
+    !booking.psychologistMarkedAt &&
+    !isAbsence(booking) &&
+    now.getTime() > startDeadline(booking).getTime()
+  );
+}
+
+/**
+ * Falta registrada en este horario. Si la sesión se repuso, el horario nuevo
+ * es posterior a la falta y ya no cuenta.
+ */
+export function isAbsence(booking: Booking) {
+  return (
+    !!booking.studentAbsentAt &&
+    Date.parse(booking.studentAbsentAt) >= sessionStart(booking).getTime()
+  );
+}
+
+export function makeUpDeadline(booking: Booking) {
+  return booking.studentAbsentAt
+    ? addHours(booking.studentAbsentAt, MAKE_UP_HOURS)
+    : null;
+}
+
+/** Primera falta y dentro del plazo: se repone sin pagar de nuevo. */
+export function canMakeUp(booking: Booking, now = new Date()) {
+  const deadline = makeUpDeadline(booking);
+  return (
+    booking.status === "funded" &&
+    isAbsence(booking) &&
+    (booking.absences ?? 1) <= 1 &&
+    !!deadline &&
+    now.getTime() <= deadline.getTime()
+  );
+}
+
+export function autoReleaseAt(booking: Booking) {
+  return booking.psychologistMarkedAt
+    ? addHours(booking.psychologistMarkedAt, AUTO_RELEASE_HOURS)
+    : null;
 }
 
 export function minutesUntil(booking: Booking, now = new Date()) {
