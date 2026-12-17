@@ -138,23 +138,6 @@ export const catalog: TrainingModule[] = [
     },
   },
   {
-    id: "manejo-del-enfado",
-    skill: "Manejo del enfado",
-    layer: "firewall",
-    definition: "Regular el enfado y la irritación.",
-    summary:
-      "Reconoce tu enojo a tiempo y responde con calma, también cuando algo falla a última hora.",
-    icon: "firewall",
-    sessions: SESSIONS_PER_MODULE,
-    sessionMinutes: SESSION_MINUTES,
-    psychologist: {
-      name: "Shirley Ali",
-      initials: "SA",
-      role: "Psicóloga · equipo FSH",
-      meetUrl: "https://meet.google.com/xjx-byis-zvp",
-    },
-  },
-  {
     /* id estable: lo usan reservas y credenciales ya guardadas. No se reutiliza. */
     id: "regulacion-de-la-confianza",
     skill: "Regulación de la autoconfianza",
@@ -172,6 +155,23 @@ export const catalog: TrainingModule[] = [
       meetUrl: "https://meet.google.com/xjx-byis-zvp",
     },
     upcoming: true,
+  },
+  {
+    id: "manejo-del-enfado",
+    skill: "Manejo del enfado",
+    layer: "firewall",
+    definition: "Regular el enfado y la irritación.",
+    summary:
+      "Reconoce tu enojo a tiempo y responde con calma, también cuando algo falla a última hora.",
+    icon: "firewall",
+    sessions: SESSIONS_PER_MODULE,
+    sessionMinutes: SESSION_MINUTES,
+    psychologist: {
+      name: "Shirley Ali",
+      initials: "SA",
+      role: "Psicóloga · equipo FSH",
+      meetUrl: "https://meet.google.com/xjx-byis-zvp",
+    },
   },
 ];
 

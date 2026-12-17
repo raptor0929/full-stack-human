@@ -50,6 +50,13 @@ export default function ModuleDetail({
         <Bell size={20} aria-hidden="true" /> Avísame cuando abra
       </button>
     );
+  } else if (progress.abandoned) {
+    cta = (
+      <Alert tone="warn">
+        Este módulo quedó como «Abandonado»: ya no puedes agendar más sesiones.
+        Coordina con tu profesional cómo seguir.
+      </Alert>
+    );
   } else if (progress.completed) {
     cta = (
       <button
