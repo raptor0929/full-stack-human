@@ -11,7 +11,7 @@ import {
   setModule,
 } from "./preparar";
 import { moduleProgress, saveBooking } from "../bookings";
-import { catalog, findModule, layerLabel } from "../catalog";
+import { catalog, findModule, layerLabel, UPCOMING_IDS } from "../catalog";
 import Catalog from "../screens/Catalog";
 import ModuleDetail from "../screens/ModuleDetail";
 
@@ -19,6 +19,7 @@ describe("3 · Inscribirse a un programa (módulo)", () => {
   beforeEach(seedAccount);
 
   it("CP-D-01: al filtrar por capa solo aparecen sus módulos", async () => {
+    setModule({ upcoming: true });
     const user = openApp("#/modulos");
     const modules = () =>
       screen
@@ -35,6 +36,7 @@ describe("3 · Inscribirse a un programa (módulo)", () => {
   });
 
   it("CP-D-01: los «próximamente» de la capa se ven aparte de los disponibles", async () => {
+    setModule({ upcoming: true });
     const user = openApp("#/modulos");
     await user.click(button("Firewall"));
     expect(button(/Manejo del enfado/)).toHaveTextContent("sesiones · ");
@@ -46,6 +48,7 @@ describe("3 · Inscribirse a un programa (módulo)", () => {
   });
 
   it("CP-D-02: un módulo «próximamente» no se puede agendar y ofrece «Avísame cuando abra»", async () => {
+    setModule({ upcoming: true });
     const user = openApp("#/modulos");
     const proximos = screen.getByRole("list", { name: "Próximamente" });
     expect(within(proximos).queryAllByRole("link")).toHaveLength(0);
@@ -59,6 +62,7 @@ describe("3 · Inscribirse a un programa (módulo)", () => {
   });
 
   it("CP-D-02: «Avísame» queda guardado para la próxima visita", async () => {
+    setModule({ upcoming: true });
     const user = openApp("#/modulos");
     await user.click(button(/Avísame cuando abra/));
     cleanup();
@@ -70,6 +74,7 @@ describe("3 · Inscribirse a un programa (módulo)", () => {
   });
 
   it("CP-D-02: la ficha de un módulo «próximamente» no deja agendar", async () => {
+    setModule({ upcoming: true });
     const user = openApp("#/modulo/regulacion-de-la-confianza");
     expect(screen.getByText("Próximamente")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Agenda/ })).toBeNull();
@@ -79,7 +84,16 @@ describe("3 · Inscribirse a un programa (módulo)", () => {
     ).toBeInTheDocument();
   });
 
+  it("CP-D-02: por su dirección tampoco se agenda un módulo «próximamente»", () => {
+    setModule({ upcoming: true });
+    openApp("#/agendar/regulacion-de-la-confianza");
+    noButton("Continuar al pago");
+    expect(screen.queryByText(/Agenda tu sesión 1/)).toBeNull();
+    expect(button("Avísame cuando abra")).toBeInTheDocument();
+  });
+
   it("D-37: quien ya empezó un módulo «próximamente» lo sigue viendo", async () => {
+    setModule({ upcoming: true });
     saveBooking(session(1, "released"));
     const user = openApp("#/modulos");
     expect(button(/Regulación de la autoconfianza/)).toHaveTextContent(
@@ -144,13 +158,16 @@ describe("3 · Inscribirse a un programa (módulo)", () => {
 
 describe("catálogo", () => {
   it("D-37: offers three available modules and keeps self-confidence as upcoming", () => {
-    const available = catalog.filter((m) => !m.upcoming);
+    const available = catalog.filter((m) => !UPCOMING_IDS.includes(m.id));
     expect(available.map((m) => [m.skill, m.psychologist.name])).toEqual([
       ["Regulación de metas", "Madai Aramayo"],
       ["Habilidad para el trabajo en equipo", "Yohana Condori"],
       ["Manejo del enfado", "Shirley Ali"],
     ]);
-    expect(findModule("regulacion-de-la-confianza")?.upcoming).toBe(true);
+    expect(UPCOMING_IDS).toEqual(["regulacion-de-la-confianza"]);
+    expect(findModule("regulacion-de-la-confianza")?.skill).toBe(
+      "Regulación de la autoconfianza",
+    );
   });
 
   it("CP-H-03: gives every psychologist her own Meet room", () => {
@@ -167,6 +184,7 @@ describe("catálogo", () => {
 
 describe("pantallas", () => {
   it("CP-D-03: recommends the module that matches the check in the catalog", () => {
+    setModule({ upcoming: true });
     render(
       <Catalog
         recommendedLayers={["firewall"]}
