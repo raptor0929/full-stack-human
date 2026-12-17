@@ -6,10 +6,16 @@ import {
   SignJWT,
   type JWTPayload,
 } from "jose";
+import { errors } from "jose";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { crearEntorno, type Entorno } from "../pruebas/entorno.ts";
-import { crearProfesional } from "../pruebas/semillas.ts";
-import { identificar, type Verificador } from "./comun/identidad.ts";
+import { crearPersona, crearProfesional } from "../pruebas/semillas.ts";
+import {
+  identificar,
+  rolDe,
+  verificarToken,
+  type Verificador,
+} from "./comun/identidad.ts";
 import { crearEnrutador, ruta, type Ruta } from "./comun/rutas.ts";
 import type { Rol } from "./comun/tipos.ts";
 import { rutas as rutasReales } from "./modulos.ts";
@@ -163,6 +169,23 @@ describe("CP-M-02 · la profesional entra con Google", () => {
     const otra = await firmar({ email: "profesional.dos@ejemplo.com" });
     expect((await pedir("GET", "/api/prueba/panel", otra)).estado).toBe(403);
   });
+
+  it("dos peticiones a la vez en su primera entrada la reconocen las dos", async () => {
+    await crearProfesional(entorno.contexto.db, {
+      correo: "profesional.cuatro@ejemplo.com",
+      persona_id: null,
+      estado: "invitada",
+    });
+    const cuenta = {
+      id: crypto.randomUUID(),
+      correo: "profesional.cuatro@ejemplo.com",
+    };
+    const roles = await Promise.all([
+      rolDe(entorno.contexto.db, cuenta),
+      rolDe(entorno.contexto.db, cuenta),
+    ]);
+    expect(roles.map((r) => r.rol)).toEqual(["profesional", "profesional"]);
+  });
 });
 
 describe("CP-M-04 · cada rol ve solo lo suyo", () => {
@@ -284,6 +307,13 @@ describe("tokens que no valen", () => {
       () => firmar({ user_metadata: { email_verified: false } }),
     ],
     [
+      "de una cuenta de correo que después vinculó Google",
+      () =>
+        firmar({
+          app_metadata: { provider: "email", providers: ["email", "google"] },
+        }),
+    ],
+    [
       "sin Google",
       () =>
         firmar({ app_metadata: { provider: "email", providers: ["email"] } }),
@@ -301,6 +331,29 @@ describe("tokens que no valen", () => {
     expect((await pedir("GET", "/api/yo", token)).estado).toBe(200);
     entorno.avanzar(1000);
     expect((await pedir("GET", "/api/yo", token)).estado).toBe(401);
+  });
+
+  it("si no se pueden leer las claves públicas: 503, no 401", async () => {
+    const token = await firmar();
+    for (const fallo of [
+      new errors.JWKSTimeout(),
+      new errors.JOSEError(
+        "Expected 200 OK from the JSON Web Key Set HTTP response",
+      ),
+    ]) {
+      const sinClaves = {
+        ...verificador,
+        claves: async () => {
+          throw fallo;
+        },
+      };
+      await expect(
+        verificarToken(token, sinClaves, AHORA),
+      ).rejects.toMatchObject({
+        codigo: "no_disponible",
+        estado: 503,
+      });
+    }
   });
 
   it("sin token: 401", async () => {
@@ -378,6 +431,21 @@ describe("primer acceso del builder", () => {
     );
     expect(estado).toBe(422);
     expect(cuerpo.error.codigo).toBe("no_valido");
+  });
+
+  it("si el correo ya está en otra cuenta, responde 409 sin tocarla", async () => {
+    await crearPersona(entorno.contexto.db, {
+      correo: "builder@ejemplo.com",
+      nombre: "Builder Ejemplo",
+    });
+    const { estado, cuerpo } = await pedir(
+      "POST",
+      "/api/yo/primer-acceso",
+      await firmar({ email: "builder@ejemplo.com" }),
+      datos,
+    );
+    expect(estado).toBe(409);
+    expect(cuerpo.error.codigo).toBe("conflicto");
   });
 
   it("profesión y edad son opcionales", async () => {

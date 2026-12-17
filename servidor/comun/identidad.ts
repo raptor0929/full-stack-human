@@ -10,6 +10,7 @@ import {
   type JWTVerifyGetKey,
 } from "jose";
 import type { Db } from "./db.ts";
+import { ErrorApi } from "./errores.ts";
 import type { Identidad } from "./tipos.ts";
 
 /** Con qué se comprueba el token. */
@@ -45,13 +46,31 @@ interface Metadatos {
   email_verified?: unknown;
 }
 
-const deGoogle = (app: Metadatos | undefined) =>
-  app?.provider === "google" ||
-  (Array.isArray(app?.providers) && app.providers.includes("google"));
+/**
+ * La cuenta nació con Google. `app_metadata` solo lo escribe Supabase; una
+ * cuenta de correo que después vinculó Google no cuenta.
+ */
+const deGoogle = (app: Metadatos | undefined) => app?.provider === "google";
+
+/** Fallos que son culpa del token, no de las claves ni de la red. */
+const ERRORES_DEL_TOKEN = [
+  errors.JWTExpired,
+  errors.JWTClaimValidationFailed,
+  errors.JWTInvalid,
+  errors.JWSInvalid,
+  errors.JWSSignatureVerificationFailed,
+  errors.JWKSNoMatchingKey,
+  errors.JWKSMultipleMatchingKeys,
+  errors.JOSEAlgNotAllowed,
+  errors.JOSENotSupported,
+];
+const esDelToken = (error: unknown) =>
+  ERRORES_DEL_TOKEN.some((tipo) => error instanceof tipo);
 
 /**
  * Comprueba firma, emisor, audiencia y vencimiento, y que el correo venga
- * verificado por Google. Devuelve `null` si algo falla: la ruta responde 401.
+ * verificado por Google. Devuelve `null` si el token no vale: la ruta
+ * responde 401. Si no se pueden leer las claves públicas, lanza 503.
  */
 export async function verificarToken(
   token: string,
@@ -68,9 +87,14 @@ export async function verificarToken(
       requiredClaims: ["sub", "exp"],
     }));
   } catch (error) {
-    if (error instanceof errors.JOSEError) return null;
-    // Sin acceso a las claves públicas: no es culpa de la persona.
-    throw error;
+    if (esDelToken(error)) return null;
+    // Sin acceso a las claves públicas: no es culpa de la persona y su
+    // sesión no se cierra. Se puede reintentar.
+    throw new ErrorApi(
+      "no_disponible",
+      503,
+      "No pudimos comprobar tu sesión. Inténtalo otra vez en un momento.",
+    );
   }
   const correo = datos.email;
   const app = datos.app_metadata as Metadatos | undefined;
@@ -134,7 +158,7 @@ async function vincular(db: Db, cuenta: Cuenta, profesionalId: string) {
     );
     const filas = await tx.consultar(
       `update profesionales set persona_id = $1
-       where id = $2 and persona_id is null
+       where id = $2 and (persona_id is null or persona_id = $1)
          and exists (select 1 from personas where id = $1)
        returning id`,
       [cuenta.id, profesionalId],

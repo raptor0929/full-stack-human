@@ -107,6 +107,16 @@ export async function primerAcceso(
   datos: DatosPrimerAcceso,
 ): Promise<Yo> {
   const { db, identidad, reloj } = contexto;
+  // Otra cuenta, ya cerrada, conserva este correo: no se pisan sus datos.
+  const [ajena] = await db.consultar(
+    "select 1 from personas where correo = $1 and id <> $2",
+    [identidad.correo, identidad.id],
+  );
+  if (ajena) {
+    throw conflicto(
+      "Este correo ya está en otra cuenta. Escríbenos para recuperarla.",
+    );
+  }
   const filas = await db.consultar(
     `insert into personas
        (id, correo, nombre, profesion, edad, terminos_version, terminos_en)
