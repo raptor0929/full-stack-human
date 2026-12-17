@@ -44,7 +44,8 @@ create table enlaces (
   codigo uuid not null,
   profesional_id uuid not null references profesionales (id),
   huella text not null unique check (huella <> ''),
-  creado_en timestamptz not null default now(),
+  -- Sin valor por defecto: se guarda la hora del reloj del servidor.
+  creado_en timestamptz not null,
   vence_en timestamptz not null,
   usado_en timestamptz,
   anulado_en timestamptz,
@@ -186,7 +187,10 @@ revoke all on all tables in schema public from public, anon, authenticated;
 revoke all on all sequences in schema public from public, anon, authenticated;
 revoke all on all functions in schema public from public, anon, authenticated;
 
--- Lo que creen las migraciones siguientes tampoco queda abierto.
+-- Lo que creen las migraciones siguientes tampoco queda abierto. Postgres da
+-- `execute` a `public` en toda función nueva, en cualquier esquema: eso se
+-- quita sin `in schema`.
+alter default privileges revoke execute on functions from public;
 alter default privileges in schema public
   revoke all on tables from public, anon, authenticated;
 alter default privileges in schema public

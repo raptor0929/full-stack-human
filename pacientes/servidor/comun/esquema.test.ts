@@ -104,6 +104,24 @@ describe("base de pacientes", () => {
     });
   });
 
+  it("tampoco ejecuta funciones que agregue una migración posterior", async () => {
+    const entorno = await crearEntorno({ base: "pacientes", rutas: [] });
+    const base = entorno.contexto.db;
+    await base.consultar(
+      "create function contar_notas() returns bigint language sql security definer as 'select count(*) from notas'",
+    );
+    for (const rol of ["anon", "authenticated"]) {
+      await expect(
+        base.transaccion(async (tx) => {
+          await tx.consultar(`set local role ${rol}`);
+          return tx.consultar("select contar_notas()");
+        }),
+        rol,
+      ).rejects.toMatchObject({ code: "42501" });
+    }
+    await entorno.cerrar();
+  });
+
   it("tiene RLS activado y sin políticas en todas las tablas", async () => {
     const tablas = await db.consultar<{ tabla: string; rls: boolean }>(
       `select relname as tabla, relrowsecurity as rls from pg_class
