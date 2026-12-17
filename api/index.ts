@@ -1,4 +1,5 @@
 import {
+  archivosApagados,
   archivosSimulados,
   correoApagado,
   pasarelaApagada,
@@ -23,7 +24,11 @@ const conectores = {
       : pasarelaApagada(),
   // Sin proveedor elegido, el correo queda apagado (P10).
   correo: correoApagado(),
-  archivos: archivosSimulados(),
+  // Sin esto, la foto no se guarda en memoria: se diría que quedó y se perdería.
+  archivos:
+    process.env.ARCHIVOS_SIMULADOS === "si"
+      ? archivosSimulados()
+      : archivosApagados(),
 };
 
 function abrirBase(): Db {

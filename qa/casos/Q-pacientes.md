@@ -95,8 +95,9 @@ Sitio privado para las psicólogas, con su propia base de datos. Qué significa 
 
 ## CP-Q-08 · El alumno recibe la devolución en sesión
 
-- Estado: por escribir
-- Motivo: El caso está definido. Su test se escribe al empezar esa pantalla
+- Estado: automático
+- Resultado hoy: pasa
+- Prueba: `paginas/perfil.test.tsx`
 - Prioridad: alta
 - Sección del recorrido: Pacientes 2. Pruebas psicológicas
 - Relacionado: CP-M-36, R-K-06
@@ -190,7 +191,7 @@ Sitio privado para las psicólogas, con su propia base de datos. Qué significa 
 
 - Estado: automático
 - Resultado hoy: pasa. Con el guardado del check caído se avisa y siguen el panel, los módulos y las sesiones
-- Prueba: `paginas/check.test.tsx`
+- Prueba: `paginas/check.test.tsx`, `src/cliente/check.test.ts`
 - Prioridad: media
 - Sección del recorrido: Pacientes 4. Protección de los datos
 - Relacionado: CP-B-07
