@@ -214,14 +214,14 @@ describe("reglas del primer acceso", () => {
     expect(
       clasificarErrorIngreso(new DOMException("closed", "AbortError")),
     ).toEqual({ tipo: "cancelado" });
+    expect(clasificarErrorIngreso(new TypeError("Failed to fetch"))).toEqual({
+      tipo: "sin-conexion",
+    });
+    expect(clasificarErrorIngreso(new ErrorIngreso("sin-conexion"))).toEqual({
+      tipo: "sin-conexion",
+    });
     expect(
-      clasificarErrorIngreso(new TypeError("Failed to fetch")),
-    ).toEqual({ tipo: "sin-conexion" });
-    expect(
-      clasificarErrorIngreso(new ErrorIngreso("sin-conexion")),
-    ).toEqual({ tipo: "sin-conexion" });
-    expect(clasificarErrorIngreso(new Error("No se pudo abrir Google."))).toEqual(
-      { tipo: "error", mensaje: "No se pudo abrir Google." },
-    );
+      clasificarErrorIngreso(new Error("No se pudo abrir Google.")),
+    ).toEqual({ tipo: "error", mensaje: "No se pudo abrir Google." });
   });
 });
