@@ -1,4 +1,7 @@
+import { OPORTUNIDADES } from "../dominio/faltas";
+import type { Alcance } from "../dominio/pagos";
 import { findModule } from "./catalog";
+import { reglaReprogramar } from "./scheduling";
 import {
   DEMO_MODE,
   MEET_OPENS_MINUTES,
@@ -33,6 +36,14 @@ export interface Booking {
   status: BookingStatus;
   txHashes: Partial<Record<TxKey, string>>;
   createdAt: string;
+  /** Qué cubrió el pago. Sin él, solo esta sesión. */
+  alcance?: Alcance;
+  /** Cuándo la inició la profesional (CP-H-06). */
+  psychologistMarkedAt?: string;
+  /** Cuándo marcó la profesional que el builder faltó (CP-M-37). */
+  studentAbsentAt?: string;
+  /** Cuántas veces faltó a esta sesión. */
+  absences?: number;
 }
 
 const STORAGE_KEY = "fsh-hub:bookings:v2";
@@ -62,6 +73,11 @@ function readStorage(): Booking[] {
   } catch {
     return [];
   }
+}
+
+/** Las reservas de todas las cuentas del navegador: ocupan la agenda de cada profesional. */
+export function loadAllBookings(): Booking[] {
+  return readStorage();
 }
 
 export function loadBookings(wallet: string): Booking[] {
@@ -119,6 +135,12 @@ export interface ModuleProgress {
   nextSessionNumber: number;
   completed: boolean;
   lastReleased: Booking | null;
+  /** Pagó el módulo completo: las demás sesiones no se pagan de nuevo. */
+  paidInFull: boolean;
+  /** Faltas en todo el módulo. */
+  absences: number;
+  /** Módulo completo y segunda falta: ya no puede agendar más sesiones. */
+  abandoned: boolean;
 }
 
 export function moduleProgress(
@@ -136,6 +158,11 @@ export function moduleProgress(
       ["created", "funded", "approved"].includes(b.status),
     ) ?? null;
   const disputed = sessions.find((b) => b.status === "disputed") ?? null;
+  const paidInFull = sessions.some((b) => b.alcance === "completo");
+  const absences = sessions.reduce((suma, b) => suma + (b.absences ?? 0), 0);
+  // Con pago por sesión, las faltas cuentan en cada sesión y no cierran el módulo.
+  // Como `alFaltar`: pasada la oportunidad de reponer, el módulo completo se abandona.
+  const abandoned = paidInFull && absences > OPORTUNIDADES;
   return {
     sessions,
     released,
@@ -143,8 +170,11 @@ export function moduleProgress(
     active,
     disputed,
     nextSessionNumber: released + 1,
-    completed: released >= total,
+    completed: !abandoned && released >= total,
     lastReleased: releasedSessions.at(-1) ?? null,
+    paidInFull,
+    absences,
+    abandoned,
   };
 }
 
@@ -162,10 +192,9 @@ export function sessionHasPassed(booking: Booking, now = new Date()) {
   return sessionStart(booking).getTime() <= now.getTime();
 }
 
+/** Si se puede cambiar la fecha, según las reglas de faltas (`reglaReprogramar`). */
 export function canReschedule(booking: Booking, now = new Date()) {
-  if (booking.status !== "funded") return false;
-  const hours = (sessionStart(booking).getTime() - now.getTime()) / 3_600_000;
-  return hours >= RESCHEDULE_NOTICE_HOURS;
+  return reglaReprogramar(booking, now).puede;
 }
 
 export function rescheduleDeadline(booking: Booking) {

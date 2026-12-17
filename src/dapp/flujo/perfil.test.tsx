@@ -138,11 +138,4 @@ describe("10 · Perfil", () => {
     );
     expect(loadAbout(ANA)).toEqual({ profesion: "", edad: null });
   });
-
-  it("CP-K-06: dice que solo verá sus datos quien lo entrena", () => {
-    openApp("#/datos");
-    expect(
-      screen.getByText("Solo lo ve quien te acompaña en un módulo."),
-    ).toBeInTheDocument();
-  });
 });

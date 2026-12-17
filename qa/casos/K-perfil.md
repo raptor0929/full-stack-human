@@ -76,7 +76,7 @@ Qué significa cada estado: [README](README.md).
 
 - Estado: automático
 - Resultado hoy: pasa
-- Prueba: `flujo/perfil.test.tsx`
+- Prueba: `paginas/acceso.test.tsx`
 - Prioridad: alta
 - Sección del recorrido: 10. Perfil
 - Relacionado: CP-M-35, R-K-03

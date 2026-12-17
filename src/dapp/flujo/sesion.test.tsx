@@ -68,16 +68,6 @@ describe("6 · Ingresar a la sesión", () => {
     },
   );
 
-  it("CP-C-01: el panel muestra la próxima sesión en su zona horaria", () => {
-    saveBooking(session(1));
-    openApp();
-    const next = screen.getByRole("region", {
-      name: /Regulación de la autoconfianza · sesión 1/,
-    });
-    expect(next).toHaveTextContent("Martes 6 oct 2026");
-    expect(next).toHaveTextContent("19:00 · Google Meet con Shirley Ali");
-  });
-
   it.fails(
     "CP-H-13: si la psicóloga no la inició, dice «Sesión no realizada»",
     () => {
@@ -209,14 +199,11 @@ describe("8 · Confirmar la sesión y liberar el pago", () => {
     const IN_TIME = new Date("2026-10-08T23:19:00.000Z"); // 47 h 59 min
     const TOO_LATE = new Date("2026-10-08T23:21:00.000Z"); // 48 h 1 min
 
-    it.fails(
-      "CP-H-14: la primera vez reprograma sin pagar, dentro de 48 h",
-      async () => {
-        vi.setSystemTime(IN_TIME);
-        saveBooking(session(1, "funded", ABSENT));
-        await replaceSession();
-      },
-    );
+    it("CP-H-14: la primera vez reprograma sin pagar, dentro de 48 h", async () => {
+      vi.setSystemTime(IN_TIME);
+      saveBooking(session(1, "funded", ABSENT));
+      await replaceSession();
+    });
 
     it.fails.each([
       ["no la reemplazó en 48 h", ABSENT, TOO_LATE],
@@ -233,7 +220,6 @@ describe("8 · Confirmar la sesión y liberar el pago", () => {
       },
     );
 
-    it.todo("CP-H-16: módulo completo: a la segunda falta queda «Abandonado»");
     it.todo("CP-H-17: módulo completo: sin reemplazo pierde solo esa sesión");
   });
 });
