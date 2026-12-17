@@ -62,12 +62,12 @@ Usa la misma base de datos que la app del alumno y el panel de la psicóloga.
 
 Es un sitio aparte, solo para psicólogas, con una base de datos exclusiva para la información del paciente.
 
-| Sección                              | Automáticos      | Manuales | Por escribir                       | Bloqueados       |
-| ------------------------------------ | ---------------- | -------- | ---------------------------------- | ---------------- |
-| Pacientes 1. Acceso                  | —                | —        | CP-Q-01, CP-Q-02, CP-Q-03, CP-Q-04 | —                |
-| Pacientes 2. Pruebas psicológicas    | —                | —        | CP-Q-06, CP-Q-08                   | CP-Q-05, CP-Q-07 |
-| Pacientes 3. Carpeta del paciente    | —                | —        | CP-Q-09, CP-Q-10, CP-Q-11, CP-Q-17 | —                |
-| Pacientes 4. Protección de los datos | CP-Q-13, CP-Q-15 | —        | CP-Q-12, CP-Q-14                   | CP-Q-16          |
+| Sección                              | Automáticos               | Manuales | Por escribir                       | Bloqueados       |
+| ------------------------------------ | ------------------------- | -------- | ---------------------------------- | ---------------- |
+| Pacientes 1. Acceso                  | —                         | —        | CP-Q-01, CP-Q-02, CP-Q-03, CP-Q-04 | —                |
+| Pacientes 2. Pruebas psicológicas    | —                         | —        | CP-Q-06, CP-Q-08                   | CP-Q-05, CP-Q-07 |
+| Pacientes 3. Carpeta del paciente    | —                         | —        | CP-Q-09, CP-Q-10, CP-Q-11, CP-Q-17 | —                |
+| Pacientes 4. Protección de los datos | CP-Q-12, CP-Q-13, CP-Q-15 | —        | CP-Q-14                            | CP-Q-16          |
 
 ## Colores del calendario
 
