@@ -5,7 +5,7 @@ Qué significa cada estado: [README](README.md).
 ## CP-K-01 · Descargar o borrar mis datos
 
 - Estado: automático
-- Resultado hoy: **falla (error conocido)** en la pantalla, que aún no lo ofrece. En el servidor pasa: copia, borrado según P7 y registro
+- Resultado hoy: pasa. Descarga un JSON legible y deja registro. Borrar pide escribir «BORRAR»; con sesiones pagadas pendientes no deja y dice cuáles (P7). En el servidor pasa: copia, borrado según P7 y registro
 - Prueba: `flujo/perfil.test.tsx`, `servidor/datos-personales.test.ts`
 - Prioridad: media
 - Sección del recorrido: 10. Perfil
@@ -47,7 +47,7 @@ Qué significa cada estado: [README](README.md).
 ## CP-K-04 · Ver correo y saldo
 
 - Estado: automático
-- Resultado hoy: pasa
+- Resultado hoy: pasa. El saldo va en Bs y se omite si no hay uno configurado (P1)
 - Prueba: `flujo/perfil.test.tsx`
 - Prioridad: media
 - Sección del recorrido: 10. Perfil
@@ -61,7 +61,7 @@ Qué significa cada estado: [README](README.md).
 ## CP-K-05 · Profesión y edad
 
 - Estado: automático
-- Resultado hoy: **falla (error conocido)** en la pantalla: el perfil solo pide el nombre. En el servidor pasa, también que tras borrar no quedan correo ni nombre
+- Resultado hoy: pasa. En el servidor pasa, también que tras borrar no quedan correo ni nombre
 - Prueba: `flujo/perfil.test.tsx`, `servidor/datos-personales.test.ts`
 - Prioridad: alta
 - Sección del recorrido: 10. Perfil
