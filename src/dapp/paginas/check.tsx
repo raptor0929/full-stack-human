@@ -40,6 +40,7 @@ export default function PaginaCheck({
   if (route.name === "check-preguntas") {
     return (
       <CheckQuestions
+        key={check.cuenta}
         wallet={check.cuenta}
         initial={check.borrador}
         onExit={() => navigate({ name: "check" })}
