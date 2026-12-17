@@ -23,6 +23,8 @@ export interface SesionCalendario {
   titulo: string;
   profesional: string;
   estado: EstadoDeSesion;
+  /** Si está confirmada: false mientras falta terminar de liberar el pago. */
+  pagoLiberado?: boolean;
 }
 
 const DIA_MS = 24 * 60 * 60 * 1000;
@@ -314,12 +316,23 @@ function Detalle({
           </div>
         </>
       )}
-      {sesion.estado === "confirmada" && (
-        <>
-          <p>La confirmaste y tu pago se liberó. No tienes nada pendiente.</p>
-          <div className="fa-calendario-acciones">{verSesion}</div>
-        </>
-      )}
+      {sesion.estado === "confirmada" &&
+        (sesion.pagoLiberado === false ? (
+          <>
+            <p>
+              La confirmaste. Falta terminar de liberar el pago: abre tu sesión
+              para completarlo.
+            </p>
+            <div className="fa-calendario-acciones">
+              <Boton onClick={onAbrir}>Ver mi sesión</Boton>
+            </div>
+          </>
+        ) : (
+          <>
+            <p>La confirmaste y tu pago se liberó. No tienes nada pendiente.</p>
+            <div className="fa-calendario-acciones">{verSesion}</div>
+          </>
+        ))}
       {(sesion.estado === "no-realizada" ||
         sesion.estado === "sin-confirmar") && (
         <>

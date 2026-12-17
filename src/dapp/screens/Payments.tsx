@@ -523,9 +523,11 @@ function Detalle({
             <span>{formatoMonto(pago.total)}</span>
           </p>
           {pago.medio && <p className="fa-muted">Pagaste con {pago.medio}</p>}
-          <p className="fa-xs fa-muted">
-            Pagado el {formatDay(pago.pagadoEn, zona)}
-          </p>
+          {pago.estado !== "creado" && (
+            <p className="fa-xs fa-muted">
+              Pagado el {formatDay(pago.pagadoEn, zona)}
+            </p>
+          )}
         </Tarjeta>
 
         <div className="fa-calendario-acciones fa-pagos-sin-imprimir">

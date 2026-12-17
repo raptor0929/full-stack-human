@@ -32,6 +32,7 @@ export default function PaginaCalendario({
           titulo: `Sesión ${reserva.sessionNumber} de ${modulo.sessions} · ${modulo.skill}`,
           profesional: modulo.psychologist.name,
           estado,
+          pagoLiberado: reserva.status === "released",
         },
       ];
     },

@@ -208,6 +208,19 @@ describe("Mi calendario", () => {
 });
 
 describe("página Mi calendario", () => {
+  it("una sesión confirmada cuyo pago falta liberar no dice que se liberó", () => {
+    seedAccount();
+    saveBooking(session(1, "approved"));
+    openApp("#/calendario");
+    const detalle = screen.getByRole("region", { name: "Sesión elegida" });
+    expect(detalle).toHaveTextContent("Confirmada");
+    expect(detalle).not.toHaveTextContent("se liberó");
+    expect(detalle).toHaveTextContent("Falta terminar de liberar el pago");
+    expect(
+      within(detalle).getByRole("button", { name: "Ver mi sesión" }),
+    ).toBeInTheDocument();
+  });
+
   it("muestra las sesiones pagadas del builder", async () => {
     seedAccount();
     saveBooking(
