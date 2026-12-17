@@ -40,6 +40,7 @@
   border: 1px solid var(--ui-borde);
   border-radius: 20px;
   background: var(--ui-tarjeta);
+  color: var(--ui-texto);
 }
 
 .ad-modulo-cabecera {
@@ -129,6 +130,7 @@
 
 .ad-modulo-pautas {
   padding: 12px 16px;
+  color: var(--ui-texto);
   border-radius: 12px;
   background: var(--ui-tarjeta-suave);
 }
