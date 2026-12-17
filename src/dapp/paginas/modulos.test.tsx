@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import type { Booking } from "../bookings";
 import { catalog, findModule } from "../catalog";
 import type { Datos } from "../datos/contexto";
 import { ContextoDatos } from "../datos/contexto";
@@ -47,6 +48,45 @@ function abrir(
   );
   return navigate;
 }
+
+describe("D-37: módulos iniciales", () => {
+  // Sin `preparar`: aquí se ve el catálogo real, sin cambios de las pruebas.
+  const armado = armarCatalogo({
+    versiones: catalog.map((m) => version(1, "publicada", m)),
+    reservas: [],
+    precios: [],
+    pedidos: [],
+    avisame: vi.fn(),
+  });
+
+  it("abre metas, trabajo en equipo y manejo del enfado", () => {
+    expect(armado.modulos.map((m) => [m.skill, m.psychologist.name])).toEqual([
+      ["Regulación de metas", "Madai Aramayo"],
+      ["Habilidad para el trabajo en equipo", "Yohana Condori"],
+      ["Manejo del enfado", "Shirley Ali"],
+    ]);
+  });
+
+  it("la autoconfianza pasa a «Próximamente» con su id de siempre", () => {
+    expect(armado.proximos.map((m) => m.id)).toEqual([
+      "regulacion-de-la-confianza",
+    ]);
+  });
+
+  it("quien ya la empezó la sigue viendo", () => {
+    const conReserva = armarCatalogo({
+      versiones: catalog.map((m) => version(1, "publicada", m)),
+      reservas: [{ moduleId: "regulacion-de-la-confianza" } as Booking],
+      precios: [],
+      pedidos: [],
+      avisame: vi.fn(),
+    });
+    expect(conReserva.proximos).toEqual([]);
+    expect(conReserva.modulos.map((m) => m.id)).toContain(
+      "regulacion-de-la-confianza",
+    );
+  });
+});
 
 describe("CP-D-08: solo la última versión del módulo", () => {
   const versiones = [

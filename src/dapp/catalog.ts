@@ -102,9 +102,6 @@ export interface TrainingModule {
   upcoming?: boolean;
 }
 
-/** Módulos que aún no abren a builders nuevos (D-37). */
-export const UPCOMING_IDS: readonly string[] = ["regulacion-de-la-confianza"];
-
 export const catalog: TrainingModule[] = [
   {
     id: "regulacion-de-metas",
@@ -174,7 +171,7 @@ export const catalog: TrainingModule[] = [
       role: "Psicóloga · equipo FSH",
       meetUrl: "https://meet.google.com/xjx-byis-zvp",
     },
-    upcoming: UPCOMING_IDS.includes("regulacion-de-la-confianza"),
+    upcoming: true,
   },
 ];
 

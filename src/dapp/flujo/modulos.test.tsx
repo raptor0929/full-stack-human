@@ -11,7 +11,7 @@ import {
   setModule,
 } from "./preparar";
 import { moduleProgress, saveBooking } from "../bookings";
-import { catalog, findModule, layerLabel, UPCOMING_IDS } from "../catalog";
+import { catalog, findModule, layerLabel } from "../catalog";
 import Catalog from "../screens/Catalog";
 import ModuleDetail from "../screens/ModuleDetail";
 
@@ -157,19 +157,6 @@ describe("3 · Inscribirse a un programa (módulo)", () => {
 });
 
 describe("catálogo", () => {
-  it("D-37: offers three available modules and keeps self-confidence as upcoming", () => {
-    const available = catalog.filter((m) => !UPCOMING_IDS.includes(m.id));
-    expect(available.map((m) => [m.skill, m.psychologist.name])).toEqual([
-      ["Regulación de metas", "Madai Aramayo"],
-      ["Habilidad para el trabajo en equipo", "Yohana Condori"],
-      ["Manejo del enfado", "Shirley Ali"],
-    ]);
-    expect(UPCOMING_IDS).toEqual(["regulacion-de-la-confianza"]);
-    expect(findModule("regulacion-de-la-confianza")?.skill).toBe(
-      "Regulación de la autoconfianza",
-    );
-  });
-
   it("CP-H-03: gives every psychologist her own Meet room", () => {
     for (const module of catalog)
       expect(module.psychologist.meetUrl).toMatch(
