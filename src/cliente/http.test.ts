@@ -61,7 +61,9 @@ describe("peticiones a /api", () => {
         401,
       ),
     );
-    const error = await http.pedir("GET", "/api/yo").catch((e: unknown) => e as ErrorHttp);
+    const error = await http
+      .pedir<never>("GET", "/api/yo")
+      .catch((e: unknown) => e as ErrorHttp);
     expect(error).toBeInstanceOf(ErrorHttp);
     expect(error).toMatchObject({
       codigo: "sin_sesion",
@@ -76,7 +78,9 @@ describe("peticiones a /api", () => {
     const { http, alCerrarSesion } = preparar(async () => {
       throw new TypeError("Failed to fetch");
     });
-    const error = await http.pedir("GET", "/api/yo").catch((e: unknown) => e as ErrorHttp);
+    const error = await http
+      .pedir<never>("GET", "/api/yo")
+      .catch((e: unknown) => e as ErrorHttp);
     expect(error).toMatchObject({
       codigo: "sin_conexion",
       estado: 0,
