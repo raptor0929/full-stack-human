@@ -184,21 +184,24 @@ describe("iniciar la sesión", () => {
   });
 
   it("CP-M-25: solo de 5 minutos antes a 5 minutos después, ambos incluidos", async () => {
-    for (const [desfase, estado] of [
+    // One database: four migrations do not fit in this test's 60s limit when
+    // the suite runs in parallel. Each boundary uses its own session.
+    const e = await escenario({ agendadas: 4 });
+    const bordes = [
       [-5 * MINUTO - SEGUNDO, 422],
       [5 * MINUTO + SEGUNDO, 422],
       [-5 * MINUTO, 200],
       [5 * MINUTO, 200],
-    ] as const) {
-      const e = await escenario();
-      e.irA(mas(LUNES, desfase));
-      const respuesta = await e.iniciar(e.sesiones[0]);
+    ] as const;
+    for (const [i, [desfase, estado]] of bordes.entries()) {
+      const sesion = e.sesiones[i];
+      e.irA(mas(sesion.inicia_en, desfase));
+      const respuesta = await e.iniciar(sesion);
       expect(respuesta.estado).toBe(estado);
       if (estado === 422) {
         expect(respuesta.cuerpo.error.codigo).toBe("no_valido");
-        expect((await e.leer(e.sesiones[0].id)).estado).toBe("reservada");
+        expect((await e.leer(sesion.id)).estado).toBe("reservada");
       }
-      await e.entorno.cerrar();
     }
   });
 
