@@ -195,18 +195,40 @@ async function prepararLiberacion(
   });
   if (resultado.partes.length === 0) return [];
 
-  // Cada parte va a la fila de su sesión; las que nunca se agendaron, a la del evento.
-  const filas = await tx.consultar<Pick<Sesion, "id" | "numero">>(
-    `select id, numero from sesiones
-     where inscripcion_id = $1 and estado not in ('perdida', 'cancelada')`,
-    [sesion.inscripcion_id],
+  // Cada parte va a la fila de su sesión. Las que no tienen una libre para
+  // este pago (nunca se agendaron) van juntas a otra fila de la inscripción
+  // sin liberación de este pago, empezando por la del evento.
+  const filas = await tx.consultar<
+    Pick<Sesion, "id" | "numero" | "estado"> & { liberada: boolean }
+  >(
+    `select s.id, s.numero, s.estado,
+            exists (select 1 from liberaciones l
+                    where l.pago_id = $2 and l.sesion_id = s.id) as liberada
+     from sesiones s
+     where s.inscripcion_id = $1
+     order by s.numero, s.inicia_en`,
+    [sesion.inscripcion_id, pago.id],
   );
+  const libre = (id: string) => !filas.find((f) => f.id === id)?.liberada;
+  const propia = (numero: number) =>
+    numero === sesion.numero && libre(sesion.id)
+      ? sesion.id
+      : filas.find(
+          (f) =>
+            f.numero === numero &&
+            !f.liberada &&
+            f.estado !== "perdida" &&
+            f.estado !== "cancelada",
+        )?.id;
+  const comun = libre(sesion.id)
+    ? sesion.id
+    : filas.find((f) => !f.liberada)?.id;
   const grupos = new Map<string, { centavos: number; numeros: number[] }>();
   for (const parte of resultado.partes) {
-    const destino =
-      parte.sesion === sesion.numero
-        ? sesion.id
-        : (filas.find((f) => f.numero === parte.sesion)?.id ?? sesion.id);
+    const destino = propia(parte.sesion) ?? comun;
+    // Sin una fila libre no se puede guardar: se deshace todo.
+    if (!destino)
+      throw conflicto("El pago de esta sesión ya se estaba liberando.");
     const grupo = grupos.get(destino) ?? { centavos: 0, numeros: [] };
     grupo.centavos += parte.monto.centavos;
     grupo.numeros.push(parte.sesion);
@@ -214,7 +236,6 @@ async function prepararLiberacion(
   }
 
   const ids: string[] = [];
-  let conflictos = 0;
   for (const [sesionId, grupo] of grupos) {
     const [fila] = await tx.consultar<{ id: string }>(
       `insert into liberaciones
@@ -232,14 +253,11 @@ async function prepararLiberacion(
         ahora,
       ],
     );
-    // Ya había una para esa sesión: no se libera dos veces.
-    if (fila) ids.push(fila.id);
-    else conflictos++;
+    // Ya había una para esa sesión: se deshace todo, nunca a medias.
+    if (!fila)
+      throw conflicto("El pago de esta sesión ya se estaba liberando.");
+    ids.push(fila.id);
   }
-  // Si todo ya se estaba liberando, el pago no cambia.
-  if (ids.length === 0) return [];
-  if (conflictos > 0)
-    console.error("Liberación repetida omitida", { pagoId: pago.id });
 
   const estado =
     resultado.estado === "liberado" && enDisputa.length > 0
@@ -294,7 +312,11 @@ export async function procesarLiberaciones(
             : operacion.estado === "pendiente"
               ? "pendiente"
               : "fallida";
-      } catch {
+      } catch (error) {
+        console.error("La pasarela no liberó el pago", {
+          liberacionId: fila.id,
+          tipo: error instanceof Error ? error.name : typeof error,
+        });
         estado = "fallida";
       }
     }
@@ -562,7 +584,12 @@ export async function registrarFalta(
       );
     if (await tieneCasoAbierto(tx, sesion.id))
       throw conflicto("Esta sesión tiene un reporte abierto.");
-    // Siempre el mismo orden de bloqueo: pago y después inscripción.
+    // Siempre el mismo orden de bloqueo: sesiones, pago e inscripción. Un
+    // abandono cambia las demás sesiones del módulo, así que se bloquean antes.
+    await tx.consultar(
+      "select id from sesiones where inscripcion_id = $1 order by id for update",
+      [sesion.inscripcion_id],
+    );
     const pago = await pagoDe(tx, sesion);
     const inscripcion = await inscripcionDe(tx, sesion.inscripcion_id);
     // Las reglas de faltas no conocen un módulo abandonado.
@@ -724,9 +751,12 @@ export async function perderNoRepuestas(contexto: Contexto) {
   const ahora = contexto.reloj();
   const ids = await contexto.db.transaccion(async (tx) => {
     const vencidas = await tx.consultar<Sesion>(
-      `update sesiones set estado = 'perdida'
-       where estado = 'falta' and reponer_hasta < $1
-       returning *`,
+      `update sesiones s set estado = 'perdida'
+       where s.estado = 'falta' and s.reponer_hasta < $1
+         and not exists (
+           select 1 from casos c where c.sesion_id = s.id and c.estado <> 'cerrado'
+         )
+       returning s.*`,
       [ahora],
     );
     const nuevas: string[] = [];

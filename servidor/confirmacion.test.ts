@@ -18,7 +18,7 @@ import type {
   Sesion,
 } from "./comun/tablas.ts";
 import type { Identidad } from "./comun/tipos.ts";
-import { liberarSesion, trabajos } from "./confirmacion.ts";
+import { liberarRestante, liberarSesion, trabajos } from "./confirmacion.ts";
 
 const SEGUNDO = 1000;
 const MINUTO = 60 * SEGUNDO;
@@ -645,6 +645,37 @@ describe("faltas", () => {
     expect(await liberarSesion(e.entorno.contexto, e.sesiones[2].id)).toEqual(
       [],
     );
+  });
+
+  it("liberar lo restante tras una sesión ya liberada pide todo lo retenido, una sola vez", async () => {
+    const e = await escenario({ modalidad: "completo", agendadas: 2 });
+    await e.iniciada(e.sesiones[0]);
+    await e.confirmar(e.sesiones[0]);
+    await liberarRestante(e.entorno.contexto, e.sesiones[0].id);
+    expect(e.liberadas().map((o) => o.monto)).toEqual([15_000, 60_000]);
+    const total = (await e.liberaciones()).reduce((t, l) => t + l.monto, 0);
+    expect(total).toBe(75_000);
+    expect((await e.liberaciones()).map((l) => l.motivo)).toEqual([
+      "confirmada:1",
+      "abandono:2,3,4,5",
+    ]);
+    expect((await e.pago()).estado).toBe("liberado");
+    expect(await liberarRestante(e.entorno.contexto, e.sesiones[0].id)).toEqual(
+      [],
+    );
+    expect(e.liberadas()).toHaveLength(2);
+  });
+
+  it("un reporte abierto detiene el plazo para reponer", async () => {
+    const e = await escenario();
+    await e.iniciada(e.sesiones[0]);
+    e.irA(mas(LUNES, 15 * MINUTO));
+    await e.falta(e.sesiones[0]);
+    await abrirCaso(e.db, e.sesiones[0].id);
+    e.irA(mas(LUNES, 60 * HORA));
+    await e.correr("sesiones-no-repuestas");
+    expect((await e.leer(e.sesiones[0].id)).estado).toBe("falta");
+    expect(e.liberadas()).toEqual([]);
   });
 
   it("CP-H-16: un abandono no libera la parte de una sesión en disputa", async () => {
