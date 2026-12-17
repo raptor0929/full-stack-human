@@ -52,7 +52,9 @@ describe("Perfil · mis sesiones", () => {
     saveBooking(session(1, "released"));
     saveBooking(session(2));
     const user = openApp("#/sesiones");
-    const modulo = screen.getByRole("region", { name: new RegExp(MODULE.skill) });
+    const modulo = screen.getByRole("region", {
+      name: new RegExp(MODULE.skill),
+    });
     expect(modulo).toHaveTextContent("1 de 5 confirmadas");
     expect(within(modulo).getAllByRole("listitem")).toHaveLength(2);
     await user.click(button("Confirmadas (1)"));
@@ -99,7 +101,9 @@ describe("Perfil · mis pruebas", () => {
       screen.getByText(/te da la devolución en tus sesiones/),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Tus respuestas y resultados no se guardan en esta app."),
+      screen.getByText(
+        "Tus respuestas y resultados no se guardan en esta app.",
+      ),
     ).toBeInTheDocument();
   });
 
@@ -120,6 +124,21 @@ describe("Perfil · mis pruebas", () => {
       openApp(hash);
       expect(document.body).not.toHaveTextContent(
         /puntaje|percentil|informe|interpretaci[oó]n|\d+\s*\/\s*\d+|\d+\s*%/i,
+      );
+    },
+  );
+});
+
+describe("Perfil · textos", () => {
+  beforeEach(seedAccount);
+
+  it.each(["#/perfil", "#/sesiones", "#/pruebas", "#/datos"])(
+    "CP-P-01: %s no usa palabras de cripto y habla de sesiones individuales",
+    (hash) => {
+      saveBooking(session(1));
+      openApp(hash);
+      expect(document.body).not.toHaveTextContent(
+        /USDC|wallet|escrow|blockchain|testnet|stellar|\bgas\b|1 a 1/i,
       );
     },
   );
