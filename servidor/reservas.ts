@@ -200,11 +200,29 @@ async function libres(
   };
 }
 
+/**
+ * La versión con la que reserva este builder: la de su inscripción, si ya
+ * tiene una, o la última publicada. Así lo que se muestra y lo que se acepta
+ * usan la misma duración.
+ */
+async function moduloParaBuilder(db: Db, moduloId: string, personaId: string) {
+  const ultima = await ultimaVersionPublicada(db, moduloId);
+  const [inscrita] = await db.consultar<{ version_id: string }>(
+    `select i.version_id from inscripciones i
+     join versiones_modulo v on v.id = i.version_id
+     where i.persona_id = $1 and v.modulo_id = $2
+     order by i.creada_en desc
+     limit 1`,
+    [personaId, moduloId],
+  );
+  return inscrita ? moduloDeVersion(db, inscrita.version_id) : ultima;
+}
+
 export async function horariosDeModulo(
   ctx: Contexto & { identidad: Identidad },
   moduloId: string,
 ) {
-  const modulo = await ultimaVersionPublicada(ctx.db, moduloId);
+  const modulo = await moduloParaBuilder(ctx.db, moduloId, ctx.identidad.id);
   if (modulo.profesionalEstado !== "activa")
     throw rechazo("profesional_baja", MENSAJES.profesional_baja);
   const { horarios } = await libres(
@@ -298,7 +316,7 @@ const ocupado = (inicio: Date, horarios: Date[]) =>
   });
 
 /** Un cruce que la base detectó: dos peticiones llegaron a la vez. */
-function cruceDeLaBase(error: unknown) {
+export function cruceDeLaBase(error: unknown) {
   if (typeof error !== "object" || error === null) return null;
   const e = error as {
     code?: unknown;
@@ -356,7 +374,7 @@ export async function reservar(
   const moduloId = datos.moduloId;
 
   const explicar = async () => {
-    const modulo = await ultimaVersionPublicada(ctx.db, moduloId);
+    const modulo = await moduloParaBuilder(ctx.db, moduloId, personaId);
     await exigirHorario(ctx.db, modulo, personaId, inicio, ahora);
   };
 

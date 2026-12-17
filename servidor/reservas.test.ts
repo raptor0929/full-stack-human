@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 import { crearEntorno, type Entorno } from "../pruebas/entorno.ts";
 import {
   crearInscripcion,
@@ -11,6 +11,7 @@ import {
 import type { Identidad } from "./comun/tipos.ts";
 import type { Persona, Sesion } from "./comun/tablas.ts";
 import { trabajos } from "./reservas.rutas.ts";
+import { cruceDeLaBase } from "./reservas.ts";
 
 // Jueves 17 de diciembre de 2026, 8:00 en La Paz (UTC−4).
 const AHORA = "2026-12-17T12:00:00.000Z";
@@ -37,6 +38,8 @@ const identidadDe = (persona: Persona): Identidad => ({
 
 async function preparar() {
   const base = await crearEntorno({ ahora: AHORA });
+  // Cada prueba tiene su base: se libera al terminar para no agotar la memoria.
+  onTestFinished(() => base.cerrar());
   const db = base.contexto.db;
   const profesional = await crearProfesional(db);
   const version = await crearModuloPublicado(db, profesional.id);
@@ -761,5 +764,65 @@ describe("Reprogramar", () => {
         quien: p.persona.id,
       },
     ]);
+  });
+});
+
+describe("Cruce que detecta la base", () => {
+  it("reconoce la restricción de cada lado, con PGlite y con postgres.js", async () => {
+    const p = await preparar();
+    const inscripcion = await crearInscripcion(
+      p.db,
+      p.persona.id,
+      p.version.id,
+    );
+    await crearSesion(p.db, inscripcion, p.profesional.id, {
+      inicia_en: new Date(LUNES_10),
+    });
+    const otro = await p.otroBuilder();
+    const otra = await crearInscripcion(p.db, otro.persona.id, p.version.id);
+    const error = await crearSesion(p.db, otra, p.profesional.id, {
+      inicia_en: new Date(LUNES_10),
+    }).catch((e: unknown) => e);
+    expect(cruceDeLaBase(error)).toBe("profesional");
+
+    expect(
+      cruceDeLaBase({
+        code: "23P01",
+        constraint_name: "sesiones_builder_sin_cruce",
+      }),
+    ).toBe("builder");
+    expect(
+      cruceDeLaBase({
+        code: "23505",
+        constraint: "sesiones_builder_sin_cruce",
+      }),
+    ).toBeNull();
+    expect(cruceDeLaBase(new Error("otra cosa"))).toBeNull();
+  });
+
+  it("los horarios usan la duración de la versión en la que ya está inscrito", async () => {
+    const p = await preparar();
+    // Inscrito en una versión de 2 horas; después se publica otra de 50 minutos.
+    const [larga] = await p.db.consultar<{ id: string }>(
+      `insert into versiones_modulo (modulo_id, numero, nombre, sesiones, minutos, capa, estado, publicada_en)
+       values ($1, 2, 'Módulo de ejemplo', 5, 120, 'runtime', 'publicada', $2) returning id`,
+      [p.version.modulo_id, AHORA],
+    );
+    await crearInscripcion(p.db, p.persona.id, larga.id);
+    await p.db.consultar(
+      `insert into versiones_modulo (modulo_id, numero, nombre, sesiones, minutos, capa, estado, publicada_en)
+       values ($1, 3, 'Módulo de ejemplo', 5, 50, 'runtime', 'publicada', $2)`,
+      [p.version.modulo_id, AHORA],
+    );
+    const r = await p.entorno.pedir(
+      "GET",
+      `/api/modulos/${p.version.modulo_id}/horarios`,
+    );
+    expect(r.cuerpo.minutos).toBe(120);
+    // Una sesión de 2 horas necesita dos casillas seguidas: el viernes solo hay una.
+    expect(r.cuerpo.horarios).not.toContain(VIERNES);
+    expect(r.cuerpo.horarios).toContain(LUNES_10);
+    const viernes = await p.reservar(p.entorno, VIERNES);
+    expect(viernes.cuerpo.error.codigo).toBe("horario_no_disponible");
   });
 });
