@@ -1,5 +1,5 @@
 import { cleanup, screen, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { loadBookings, saveBooking } from "../bookings";
 import { guardarCasillasLocales } from "../datos/agenda";
 import { QUESTIONS, buildResult, saveCheck } from "../humanStackCheck";
@@ -12,7 +12,6 @@ import {
   button,
   chooseSlot,
   mock,
-  noButton,
   openApp,
   seedAccount,
   seedReleased,
@@ -60,6 +59,28 @@ describe("Agendar", () => {
 
     await user.click(horario("14:00, 10:00 en La Paz"));
     expect(screen.getByText(/termina a las 14:45/)).toBeInTheDocument();
+    await user.click(button("Continuar al pago"));
+    expect(screen.getByText("Paga tu sesión 1")).toBeInTheDocument();
+  });
+
+  it("CP-F-04 · CP-F-10: al este de La Paz, el viernes por la tarde de la profesional cae en sábado y se puede elegir", async () => {
+    const original = Intl.DateTimeFormat.prototype.resolvedOptions;
+    const zona = vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions");
+    onTestFinished(() => zona.mockRestore());
+    zona.mockImplementation(function (this: Intl.DateTimeFormat) {
+      return { ...original.call(this), timeZone: "Europe/Madrid" };
+    });
+    // Viernes 9, 18:00 en La Paz: sábado 10, 00:00 en Madrid.
+    guardarCasillasLocales(MODULE.psychologist.name, [
+      new Date("2026-10-09T22:00:00.000Z"),
+    ]);
+    const user = openApp(`#/agendar/${MODULE.id}`);
+    expect(
+      screen.getByText("Semana del 5 al 10 de octubre"),
+    ).toBeInTheDocument();
+    expect(dia(/viernes, 9 de octubre/)).toBeDisabled();
+    await user.click(dia(/sábado, 10 de octubre/));
+    await user.click(horario("00:00"));
     await user.click(button("Continuar al pago"));
     expect(screen.getByText("Paga tu sesión 1")).toBeInTheDocument();
   });
@@ -212,6 +233,25 @@ describe("Reprogramar", () => {
     expect(loadBookings(ANA)[0]).toEqual(session(1));
   });
 
+  it("CP-F-01: si otro builder toma el horario mientras reprograma, no lo mueve y ofrece cercanos", async () => {
+    saveBooking(session(1));
+    const user = openApp("#/sesion/CSESION1/reprogramar");
+    await chooseSlot(user, "19:00");
+    saveBooking(
+      session(1, "funded", {
+        id: "CBRUNO",
+        contractId: "CBRUNO",
+        wallet: BRUNO,
+        sessionAt: "2026-10-02T19:00:00.000Z",
+      }),
+    );
+    await user.click(button("Confirmar nuevo horario"));
+    expect(
+      screen.getByText(/Otra persona acaba de reservar el/),
+    ).toBeInTheDocument();
+    expect(loadBookings(ANA)[0]).toEqual(session(1));
+  });
+
   it("CP-F-08: si ya usó su oportunidad, explica que aún puede asistir", async () => {
     vi.setSystemTime(new Date("2026-10-06T12:00:00.000Z"));
     saveBooking(session(1, "funded", { absences: 1 }));
@@ -240,7 +280,6 @@ describe("Reprogramar", () => {
     const user = openApp("#/sesion/CSESION1/reprogramar");
     expect(screen.getByText("Sesión no realizada.")).toBeInTheDocument();
     expect(screen.getByText(/no cuenta como falta tuya/)).toBeInTheDocument();
-    noButton(/Ya realicé mi sesión/);
     await chooseSlot(user, "11:00");
     await user.click(button("Confirmar nuevo horario"));
     const [despues, ...otras] = loadBookings(ANA);

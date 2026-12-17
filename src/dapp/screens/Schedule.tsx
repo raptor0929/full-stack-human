@@ -31,7 +31,7 @@ function tituloSemana(dias: string[]) {
     new Intl.DateTimeFormat("es-ES", { ...opciones, timeZone: "UTC" }).format(
       new Date(`${dia}T12:00:00Z`),
     );
-  const [primero, ultimo] = [dias[0], dias[DIAS_HABILES - 1]];
+  const [primero, ultimo] = [dias[0], dias[dias.length - 1]];
   return `Semana del ${formato(primero, { day: "numeric" })} al ${formato(
     ultimo,
     { day: "numeric", month: "long" },
@@ -121,9 +121,13 @@ export default function Schedule({
   const idDias = useId();
 
   const vista = semana(lunes, zona);
-  const habiles = vista.dias.slice(0, DIAS_HABILES);
   const enSemana = horarios.filter((h) => h >= vista.desde && h < vista.hasta);
   const porDia = (d: string) => enSemana.filter((h) => diaDe(h) === d);
+  // De lunes a viernes; el fin de semana solo si en la zona de quien mira
+  // cae ahí un horario de la profesional (que es de lunes a viernes en la suya).
+  const habiles = vista.dias.filter(
+    (d, n) => n < DIAS_HABILES || porDia(d).length > 0,
+  );
   // Todas las horas de la semana, para ver de un vistazo qué hay; se
   // activan las del día elegido.
   const horas = [...new Set(enSemana.map(horaDe))].sort();
@@ -231,7 +235,7 @@ export default function Schedule({
             <>
               <div className="fa-row fa-between fa-mt-12">
                 <p className="fa-agenda-semana" id="fa-semana">
-                  {tituloSemana(vista.dias)}
+                  {tituloSemana(habiles)}
                 </p>
                 <div className="fa-row fa-gap-0">
                   <button
@@ -260,7 +264,13 @@ export default function Schedule({
                 role="grid"
                 aria-labelledby="fa-semana"
               >
-                <div role="row" className="fa-agenda-fila">
+                <div
+                  role="row"
+                  className="fa-agenda-fila"
+                  style={{
+                    gridTemplateColumns: `repeat(${habiles.length}, minmax(0, 1fr))`,
+                  }}
+                >
                   {habiles.map((d) => {
                     const { corto, numero, completo } = etiquetaDia(d);
                     const libres = porDia(d).length;
