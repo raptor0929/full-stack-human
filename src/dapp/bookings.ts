@@ -1,4 +1,4 @@
-import { alFaltar } from "../dominio/faltas";
+import { OPORTUNIDADES } from "../dominio/faltas";
 import type { Alcance } from "../dominio/pagos";
 import { findModule } from "./catalog";
 import {
@@ -155,11 +155,8 @@ export function moduleProgress(
   const paidInFull = sessions.some((b) => b.alcance === "completo");
   const absences = sessions.reduce((suma, b) => suma + (b.absences ?? 0), 0);
   // Con pago por sesión, las faltas cuentan en cada sesión y no cierran el módulo.
-  const abandoned =
-    paidInFull &&
-    absences > 0 &&
-    alFaltar({ modalidad: "completo", faltas: absences, faltaEn: new Date(0) })
-      .resultado === "abandona_modulo";
+  // Como `alFaltar`: pasada la oportunidad de reponer, el módulo completo se abandona.
+  const abandoned = paidInFull && absences > OPORTUNIDADES;
   return {
     sessions,
     released,

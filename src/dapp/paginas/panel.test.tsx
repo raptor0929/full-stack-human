@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { loadBookings, saveBooking } from "../bookings";
 import {
@@ -273,6 +273,34 @@ describe("Mi módulo", () => {
     expect(tarjeta()).not.toHaveTextContent(/Agenda tu sesión/);
     expect(loadBookings(ANA)).toHaveLength(3);
   });
+
+  it.each([
+    ["faltó en la sesión 3", 3],
+    ["faltó en la última sesión", 5],
+  ])(
+    "CP-H-16: abandonado (%s), la dirección de agendar tampoco deja agendar",
+    (_caso, ultima) => {
+      for (let n = 1; n < ultima; n++)
+        saveBooking(
+          session(n, "released", {
+            ...COMPLETO,
+            absences: n === 2 ? 1 : 0,
+          }),
+        );
+      saveBooking(session(ultima, "released", { ...COMPLETO, ...FALTA }));
+      openApp(`#/agendar/${MODULE.id}`);
+      expect(screen.queryByText(/Agenda tu sesión \d/)).toBeNull();
+      noButton("Continuar al pago");
+      expect(
+        screen.getByText(/Coordina con tu profesional/),
+      ).toBeInTheDocument();
+
+      cleanup();
+      openApp(`#/pagar/${MODULE.id}`);
+      noButton("Continuar al pago");
+      expect(screen.queryByText(/Agenda tu sesión \d/)).toBeNull();
+    },
+  );
 
   it("CP-H-16: pagando por sesión, dos faltas no abandonan el módulo", () => {
     saveBooking(session(1, "released", { absences: 1 }));
