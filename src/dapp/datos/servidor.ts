@@ -460,6 +460,7 @@ export function useDatosServidor(): Datos {
     nombre: conTerminos ? yo.nombre : null,
     nombreSugerido: yo?.nombre || auth?.nombre || "",
     cerroSesion,
+    primerAcceso: null,
     async entrar() {
       setCerroSesion(false);
       await sesion.entrar();
