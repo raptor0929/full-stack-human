@@ -448,6 +448,30 @@ describe("cuenta, perfil, check, catálogo y avisos con servidor", () => {
     expect(screen.queryByText("Arquitecta")).not.toBeInTheDocument();
   });
 
+  it("si Supabase repite la misma cuenta, no se borra ni se vuelve a pedir lo cargado", async () => {
+    const app = await crearEntorno({ ahora: AHORA });
+    const red = instalar(app);
+    const persona = await crearPersona(app.contexto.db, {
+      nombre: "Builder Ejemplo",
+      terminos_version: VERSION_TERMINOS,
+    });
+    const quien = identidadDe(persona);
+    red.entrar(quien);
+    render(<Vista />);
+    expect(await screen.findByTestId("nombre")).toHaveTextContent(
+      "Builder Ejemplo",
+    );
+    const pedidasYo = () =>
+      red.llamadas.filter((llamada) => llamada.url.endsWith("/api/yo")).length;
+    const antes = pedidasYo();
+
+    red.entrar(quien);
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(screen.getByTestId("nombre")).toHaveTextContent("Builder Ejemplo");
+    await new Promise((listo) => setTimeout(listo, 50));
+    expect(pedidasYo()).toBe(antes);
+  });
+
   it("sin la variable, la app funciona como antes y no pide nada a /api", async () => {
     vi.stubEnv("VITE_SUPABASE_URL", "");
     const fetch = vi.fn<

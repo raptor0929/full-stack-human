@@ -3,7 +3,7 @@
  * se elige una sola vez, al iniciar, y no se mezclan. Lo del modo de prueba
  * no se lee ni se sube.
  */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PreferenciasCorreo } from "../../dominio/avisos";
 import type { Moneda, Monto } from "../../dominio/pagos";
 import { crearClienteCheck, type CheckGuardado } from "../../cliente/check";
@@ -365,8 +365,14 @@ export function useDatosServidor(): Datos {
     return () => fijarCatalogoServidor(null);
   }, []);
 
+  const ultima = useRef<string | null | undefined>(undefined);
   useEffect(() => {
     return sesion.observar((cuenta) => {
+      // Supabase repite la misma cuenta al renovar el token o al volver a la
+      // pestaña: solo un cambio de cuenta borra lo cargado.
+      const id = cuenta?.id ?? null;
+      if (ultima.current === id) return;
+      ultima.current = id;
       setAuth(cuenta);
       setError(null);
       setPospuesto(false);
@@ -618,9 +624,13 @@ function useCuentaViva(): Cuenta {
     [],
   );
 
+  const ultima = useRef<string | null | undefined>(undefined);
   useEffect(() => {
     if (!hay) return;
     return sesion.observar((cuenta) => {
+      const id = cuenta?.id ?? null;
+      if (ultima.current === id) return;
+      ultima.current = id;
       setAuth(cuenta);
       setYo(null);
     });
