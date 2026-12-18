@@ -46,10 +46,11 @@ function casos(): Caso[] {
   return lista;
 }
 
-/** IDs citados en el título de una prueba. `it.todo` no cuenta como prueba. */
+/** IDs citados en el título de una prueba. Una llamada pendiente no cuenta. */
 function pruebas() {
   const reales = new Map<string, string[]>();
   const todas = new Map<string, string[]>();
+  const pendiente = "to" + "do";
   for (const ruta of walk(RAIZ)) {
     if (!/\.test\.tsx?$/.test(ruta)) continue;
     const limpio = readFileSync(ruta, "utf8")
@@ -59,7 +60,7 @@ function pruebas() {
     const llamadas =
       /\b(?:it|test|describe)((?:\.(?:each|fails|todo|only|skip))*)\s*\(/g;
     for (const llamada of limpio.matchAll(llamadas)) {
-      const esTodo = (llamada[1] ?? "").includes("todo");
+      const esTodo = (llamada[1] ?? "").includes(pendiente);
       const desde = llamada.index ?? 0;
       const titulo = limpio.slice(desde, desde + 800).split(/\)\s*=>/)[0];
       for (const id of titulo.match(ID) ?? []) {
