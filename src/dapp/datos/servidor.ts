@@ -304,7 +304,7 @@ async function leerCuenta(http: Http, cuentaId: string): Promise<Carga> {
   };
 }
 
-function copiaDe(cuerpo: {
+interface CopiaApi {
   generadaEn: string;
   cuenta: {
     nombre: string | null;
@@ -312,12 +312,29 @@ function copiaDe(cuerpo: {
     profesion: string | null;
     edad: number | null;
   };
-  sesiones: { modulo: string; numero: number; iniciaEn: string; estado: string }[];
+  inscripciones?: { id: string; modulo: string }[];
+  sesiones: {
+    inscripcionId?: string;
+    numero: number;
+    iniciaEn: string;
+    estado: string;
+  }[];
   certificados: { habilidad: string; nombre: string; emitidoEn: string }[];
   pruebas?: { explicacion?: string };
-}): CopiaDeDatos {
+}
+
+function textoFecha(valor: string) {
+  const fecha = new Date(valor);
+  return Number.isNaN(fecha.getTime()) ? valor : fecha.toISOString();
+}
+
+/** La copia del servidor, en la misma forma que lee la pantalla. */
+function copiaDe(cuerpo: CopiaApi): CopiaDeDatos {
+  const modulos = new Map(
+    (cuerpo.inscripciones ?? []).map((item) => [item.id, item.modulo]),
+  );
   return {
-    generadoEn: new Date(cuerpo.generadaEn).toISOString(),
+    generadoEn: textoFecha(cuerpo.generadaEn),
     cuenta: {
       nombre: cuerpo.cuenta.nombre ?? "",
       correo: cuerpo.cuenta.correo,
@@ -325,15 +342,16 @@ function copiaDe(cuerpo: {
       edad: cuerpo.cuenta.edad,
     },
     sesiones: cuerpo.sesiones.map((sesion) => ({
-      modulo: sesion.modulo,
+      modulo:
+        (sesion.inscripcionId && modulos.get(sesion.inscripcionId)) || "",
       sesion: sesion.numero,
-      fecha: sesion.iniciaEn,
+      fecha: textoFecha(sesion.iniciaEn),
       estado: sesion.estado,
     })),
     certificados: cuerpo.certificados.map((certificado) => ({
       modulo: certificado.habilidad,
       nombre: certificado.nombre,
-      fecha: certificado.emitidoEn,
+      fecha: textoFecha(certificado.emitidoEn),
     })),
     aparte:
       cuerpo.pruebas?.explicacion ??
@@ -534,9 +552,7 @@ export function useDatosServidor(): Datos {
       );
     },
     async descargar() {
-      return copiaDe(
-        await http.pedir("GET", "/api/yo/copia"),
-      );
+      return copiaDe(await http.pedir<CopiaApi>("GET", "/api/yo/copia"));
     },
     async borrarCuenta() {
       await http.pedir("POST", "/api/yo/borrar");
@@ -591,7 +607,7 @@ export function useDatosServidor(): Datos {
     catalogo,
     agenda: useAgendaServidor(),
     pagos: usePagosServidor(),
-    sesiones: useSesionesServidor(vigente?.sesiones ?? []),
+    sesiones: useSesionesServidor(vigente?.sesiones ?? [], auth?.id ?? ""),
     casos: useCasosServidor(),
     certificados,
     perfil,
